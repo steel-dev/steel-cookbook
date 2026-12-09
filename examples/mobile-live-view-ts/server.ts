@@ -23,7 +23,7 @@ type LayoutMetrics = {
 const apiKey = process.env.STEEL_API_KEY;
 const apiUrl = (process.env.STEEL_API_URL ?? "https://api.steel.dev").replace(/\/$/, "");
 const port = Number(process.env.PORT ?? 3000);
-const client = new Steel({ steelAPIKey: apiKey });
+const client = new Steel({ steelAPIKey: apiKey, baseURL: apiUrl });
 const pageHtml = await readFile(fileURLToPath(new URL("./index.html", import.meta.url)));
 
 if (!apiKey) {
@@ -107,6 +107,8 @@ async function start() {
   session = await client.sessions.create({
     timeout: 900_000,
     deviceConfig: { device: "mobile" },
+    // Streams only the phone-sized page, without Chrome's UI, so the video frame is the viewport.
+    fullscreen: true,
   });
   browser = await chromium.connectOverCDP(`${session.websocketUrl}&apiKey=${apiKey}`);
   const context = browser.contexts()[0];

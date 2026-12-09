@@ -93,38 +93,51 @@
 
     async function connect() {
       clearTimeout(reconnectTimer);
+      // Each attempt owns its peer; a reconnect replaces `peer`, which ends the older attempt.
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      peer = pc;
+      const stale = () => peer !== pc;
       try {
         setStatus("Connecting video…");
         const stream = await fetchStream();
-        token = stream.token;
-        peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-        peer.addTransceiver("video", { direction: "recvonly" });
-        peer.ontrack = async (event) => {
+        if (stale()) return pc.close();
+        pc.addTransceiver("video", { direction: "recvonly" });
+        pc.ontrack = async (event) => {
+          if (stale()) return;
           video.srcObject = event.streams[0];
           try { await video.play(); play.hidden = true; } catch { play.hidden = false; setStatus("Tap to start video"); }
         };
-        peer.onconnectionstatechange = () => {
-          if (["failed", "closed"].includes(peer.connectionState)) scheduleReconnect("connection lost");
-          if (peer.connectionState === "disconnected") setTimeout(() => peer?.connectionState === "disconnected" && scheduleReconnect("connection lost"), 2000);
+        pc.onconnectionstatechange = () => {
+          if (stale()) return;
+          if (["failed", "closed"].includes(pc.connectionState)) scheduleReconnect("connection lost");
+          if (pc.connectionState === "disconnected") setTimeout(() => !stale() && pc.connectionState === "disconnected" && scheduleReconnect("connection lost"), 2000);
         };
-        const offer = await peer.createOffer();
-        await peer.setLocalDescription(offer);
-        await waitForIce(peer);
+        await pc.setLocalDescription(await pc.createOffer());
+        await waitForIce(pc);
         let response;
+        // The stream can take a few seconds to start, so WHEP returns 404 until then.
         for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
-          response = await fetch(stream.whepUrl, { method: "POST", headers: { Authorization: `Bearer ${stream.token}`, "Content-Type": "application/sdp" }, body: peer.localDescription.sdp });
+          if (stale()) return pc.close();
+          response = await fetch(stream.whepUrl, { method: "POST", headers: { Authorization: `Bearer ${stream.token}`, "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
           if (response.ok) break;
           if (![404, 429].includes(response.status) && response.status < 500) throw new Error(`WHEP returned ${response.status}`);
           if (attempt === retryDelays.length) throw new Error(`WHEP returned ${response.status}`);
           await sleep(retryDelays[attempt]);
         }
-        resourceUrl = new URL(response.headers.get("Location"), stream.whepUrl).href;
-        await peer.setRemoteDescription({ type: "answer", sdp: await response.text() });
+        const location = new URL(response.headers.get("Location"), stream.whepUrl).href;
+        if (stale()) {
+          fetch(location, { method: "DELETE", headers: { Authorization: `Bearer ${stream.token}` } }).catch(() => undefined);
+          return pc.close();
+        }
+        resourceUrl = location;
+        token = stream.token;
+        await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
         lastFrameAt = Date.now();
         reconnects = 0;
         setStatus("Live. Touch the video to control it.");
         watchFrames();
       } catch (error) {
+        if (stale()) return pc.close();
         console.error(error);
         scheduleReconnect("video unavailable");
       }
@@ -151,7 +164,8 @@
       if (oldResource && oldToken) fetch(oldResource, { method: "DELETE", headers: { Authorization: `Bearer ${oldToken}` }, keepalive: true }).catch(() => undefined);
     }
 
-    setInterval(() => { if (peer && Date.now() - lastFrameAt > 8000) scheduleReconnect("Video stalled"); }, 1000);
+    // Only a connected stream can stall; connecting has its own retries.
+    setInterval(() => { if (resourceUrl && Date.now() - lastFrameAt > 8000) scheduleReconnect("Video stalled"); }, 1000);
     addEventListener("pagehide", closePeer);
     play.addEventListener("click", async () => { await video.play(); play.hidden = true; });
     document.querySelector("#keyboard").addEventListener("click", () => text.focus());
