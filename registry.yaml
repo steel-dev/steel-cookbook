@@ -20,6 +20,16 @@
 #   Shown in the recipe header. Bump when the README or code gets a real
 #   update; skip for typo fixes or sweep-everything refactors.
 
+- title: Take over a Steel browser from a phone
+  slug: mobile-live-view-ts
+  path: examples/mobile-live-view-ts
+  description: Stream a Mobile Mode Steel browser to a phone with WebRTC and control it with real CDP touch events.
+  authors: [danew]
+  language: TypeScript
+  topics: [Steel APIs, Mobile]
+  created: "2026-12-08"
+  updated: "2026-12-08"
+
 - title: Automate a cloud browser with Playwright
   slug: playwright
   path: examples/playwright-ts
