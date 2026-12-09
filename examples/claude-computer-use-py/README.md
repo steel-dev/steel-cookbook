@@ -1,6 +1,6 @@
 # Claude Computer Use (Python)
 
-Computer use is Anthropic's primitive for giving Claude direct control of a screen. You declare a `computer` tool with a viewport size; Claude replies with actions like `left_click` at `(x, y)`, `type` with text, `scroll`, `key`. You execute each one and hand back a screenshot.
+Computer use is Anthropic's primitive for giving Claude direct control of a screen. You declare the computer toolset; Claude replies with member tool calls like `left_click` at `(x, y)`, `type` with text, `scroll`, `key`. You execute each one and hand back a screenshot.
 
 Steel supplies the screen. A Steel session is a headful Chromium in a VM reachable over HTTPS, and the Input API (`sessions.computer`) executes mouse and keyboard actions and returns a PNG in the same call.
 
@@ -9,12 +9,11 @@ Steel supplies the screen. A Steel session is a headful Chromium in a VM reachab
 Everything in `main.py` hangs off a single loop in `Agent.execute_task`. Seed the conversation with a system prompt and the task, then on each turn:
 
 ```python
-response = self.client.beta.messages.create(
+response = self.client.messages.create(
     model=self.model,
-    max_tokens=4096,
+    max_tokens=16000,
     messages=self.messages,
     tools=self.tools,
-    betas=["computer-use-2025-11-24"],
 )
 
 text, has_actions = self.process_response(response)
@@ -23,23 +22,20 @@ if not has_actions:
     break
 ```
 
-`tools` declares the computer tool Claude is allowed to call:
+`tools` declares the computer toolset Claude is allowed to call:
 
 ```python
 self.tools = [
     {
-        "type": "computer_20251124",
-        "name": "computer",
-        "display_width_px": self.viewport_width,
-        "display_height_px": self.viewport_height,
-        "display_number": 1,
+        "type": "computer_toolset_20260801",
+        "configs": {"zoom": {"enabled": False}},
     }
 ]
 ```
 
-The viewport (1280x768) has to match what Steel renders or clicks land in the wrong place.
+The toolset takes no display size. Claude clicks in the pixel space of the screenshots it gets back, so the 1280x768 Steel viewport is the coordinate system. `zoom` is off because the loop always returns full screenshots.
 
-`tool_use` blocks go to `execute_computer_action`, which maps each Anthropic action name onto a Steel Input API call:
+Each `tool_use` block's `name` is the action, and its `toolset_name` is `"computer"`. `process_response` passes the name to `execute_computer_action`, which maps it onto a Steel Input API call:
 
 ```python
 elif action in ("left_click", "right_click", "middle_click",
@@ -52,7 +48,7 @@ elif action in ("left_click", "right_click", "middle_click",
     }
 ```
 
-`screenshot: True` tells Steel to attach a base64 PNG to the response, so a click and the screenshot that proves it landed are one round-trip. The PNG goes back into `messages` as a `tool_result` with the matching `tool_use_id`.
+`screenshot: True` tells Steel to attach a base64 PNG to the response, so a click and the screenshot that proves it landed are one round-trip. The PNG goes back into `messages` as a `tool_result` with the matching `tool_use_id` and `"toolset_name": "computer"`; the API rejects a result without it.
 
 Two normalization details: `key` / `hold_key` run names like `CTRL+A` through `normalize_key` (`CTRL` to `Control`, `ESC` to `Escape`, `UP` to `ArrowUp`), and `scroll_amount` is multiplied by 100 pixels per step.
 
@@ -82,10 +78,10 @@ View live session at: https://app.steel.dev/sessions/ab12cd34…
 Executing task: Go to Steel.dev and find the latest news
 ============================================================
 I'll navigate to Steel.dev and look for the latest news.
-computer({"action": "key", "text": "ctrl+l"})
-computer({"action": "type", "text": "https://steel.dev"})
-computer({"action": "key", "text": "Return"})
-computer({"action": "screenshot"})
+key({"text": "ctrl+l"})
+type({"text": "https://steel.dev"})
+key({"text": "Return"})
+screenshot({})
 …
 Task complete - no further actions requested
 

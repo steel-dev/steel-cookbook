@@ -14,7 +14,7 @@ const agent = await startBrowserAgent({
   llm: {
     provider: "anthropic",
     options: {
-      model: "claude-sonnet-4-6",
+      model: "claude-sonnet-5-5",
       apiKey: ANTHROPIC_API_KEY,
     },
   },

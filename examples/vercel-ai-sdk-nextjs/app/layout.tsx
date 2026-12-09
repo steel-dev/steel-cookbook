@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Steel + AI SDK Browser Agent",
-  description: "Chat with a browser agent built on Vercel AI SDK v6 and Steel",
+  description: "Chat with a browser agent built on Vercel AI SDK v7 and Steel",
 };
 
 export default function RootLayout({

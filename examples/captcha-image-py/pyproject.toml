@@ -1,0 +1,11 @@
+[project]
+name = "captcha-image-py"
+version = "0.1.0"
+description = "Steel image captcha (Python): solve by XPath with Playwright"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "playwright>=1.65.0",
+    "python-dotenv>=1.2.0",
+    "steel-sdk>=0.24.0",
+]

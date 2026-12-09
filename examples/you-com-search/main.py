@@ -11,9 +11,8 @@ from typing import Optional
 
 import httpx
 from dotenv import load_dotenv
-from langchain.agents import AgentExecutor, create_tool_calling_agent
+from langchain.agents import create_agent
 from langchain_anthropic import ChatAnthropic
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import tool
 from playwright.async_api import Browser, Page, async_playwright
 from steel import Steel
@@ -197,7 +196,7 @@ async def click_text(text: str) -> dict:
 
 
 tools = [youcom_search, youcom_contents, navigate, snapshot, click_text]
-model = ChatAnthropic(model="claude-haiku-4-5", api_key=ANTHROPIC_API_KEY)
+model = ChatAnthropic(model="claude-haiku-5-5", api_key=ANTHROPIC_API_KEY)
 
 SYSTEM = (
     "You answer research-style questions by combining You.com APIs with a "
@@ -208,16 +207,7 @@ SYSTEM = (
     "answer that cites the URLs you used. Do not invent data."
 )
 
-prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", SYSTEM),
-        ("human", "{input}"),
-        MessagesPlaceholder("agent_scratchpad"),
-    ]
-)
-
-agent = create_tool_calling_agent(model, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools, max_iterations=10, verbose=False)
+agent = create_agent(model, tools, system_prompt=SYSTEM)
 
 
 async def main() -> None:
@@ -243,9 +233,12 @@ async def main() -> None:
     )
 
     try:
-        result = await executor.ainvoke({"input": question})
+        result = await agent.ainvoke(
+            {"messages": [{"role": "user", "content": question}]},
+            {"recursion_limit": 20},
+        )
         print("\n\033[1;92mAgent finished.\033[0m\n")
-        print(result.get("output", ""))
+        print(result["messages"][-1].text)
     finally:
         if _browser is not None:
             try:

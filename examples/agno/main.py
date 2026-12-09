@@ -211,7 +211,7 @@ def main():
     tools = SteelTools(api_key=STEEL_API_KEY)
     agent = Agent(
         name="Web Scraper",
-        model=OpenAIChat(id="gpt-5-nano", api_key=OPENAI_API_KEY),
+        model=OpenAIChat(id="gpt-6-luna", api_key=OPENAI_API_KEY),
         tools=[tools],
         instructions=[
             "Extract content clearly and format nicely",

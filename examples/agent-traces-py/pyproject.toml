@@ -1,0 +1,10 @@
+[project]
+name = "agent-traces-py"
+version = "0.1.0"
+description = "Steel agent traces (Python): read back what happened in a session"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-dotenv>=1.2.0",
+    "steel-sdk>=0.24.0",
+]

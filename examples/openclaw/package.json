@@ -1,0 +1,23 @@
+{
+  "name": "openclaw-example",
+  "version": "1.0.0",
+  "description": "Run an OpenClaw agent turn against a Steel cloud browser",
+  "main": "index.ts",
+  "scripts": {
+    "start": "tsx index.ts"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.16.0 <25 || >=26.1.0"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "openclaw": "^2026.12.6",
+    "steel-sdk": "^0.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}

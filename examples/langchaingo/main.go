@@ -73,7 +73,7 @@ func main() {
 
 func run(steelKey, anthropicKey string) error {
 	llm, err := anthropic.New(
-		anthropic.WithModel("claude-sonnet-4-6"),
+		anthropic.WithModel("claude-sonnet-5-5"),
 		anthropic.WithToken(anthropicKey),
 	)
 	if err != nil {

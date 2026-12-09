@@ -110,7 +110,7 @@ impl BrowserWorkflow {
 
         for url in urls {
             let page = ctx
-                .start_activity(
+                .execute_activity(
                     SteelActivities::capture_page,
                     CapturePageInput {
                         url,
@@ -119,8 +119,7 @@ impl BrowserWorkflow {
                     },
                     activity_options.clone(),
                 )
-                .await
-                .map_err(|err| anyhow::anyhow!("{err}"))?;
+                .await?;
             pages.push(page);
         }
 

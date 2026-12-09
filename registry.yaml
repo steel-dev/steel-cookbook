@@ -130,6 +130,26 @@
   created: "2025-07-16"
   updated: "2026-04-24"
 
+- title: Drive a browser with Claude Browser Use
+  slug: claude-browser-use
+  path: examples/claude-browser-use-ts
+  description: Run Claude's browser toolset against a Steel session with a Playwright driver built on the Anthropic SDK.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Computer use, Agents, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Drive a browser with Claude Browser Use
+  slug: claude-browser-use
+  path: examples/claude-browser-use-py
+  description: Run Claude's browser toolset against a Steel session with a Playwright driver built on the Anthropic SDK.
+  authors: [junhsss]
+  language: Python
+  topics: [Computer use, Agents, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
 - title: Drive a mobile browser with Claude Computer Use
   slug: claude-computer-use-mobile
   path: examples/claude-computer-use-mobile
@@ -243,7 +263,7 @@
 - title: Build a typed browser agent with the Vercel AI SDK
   slug: vercel-ai-sdk
   path: examples/vercel-ai-sdk-ts
-  description: Use Steel with the Vercel AI SDK v6 ToolLoopAgent for typed, tool-using browser agents.
+  description: Use Steel with the Vercel AI SDK v7 ToolLoopAgent for typed, tool-using browser agents.
   authors: [junhsss]
   language: TypeScript
   topics: [Agents, Typed output]
@@ -333,7 +353,7 @@
 - title: Control a browser with Notte's reasoning engine
   slug: notte
   path: examples/notte
-  description: Control browsers with AI using Steel's infrastructure and Notte's reasoning engine.
+  description: Drive a Steel browser step by step with Notte's act and scrape calls and typed output.
   authors: [junhsss]
   language: Python
   topics: [Agents]
@@ -989,3 +1009,143 @@
   topics: [Agents, Restate]
   created: "2026-06-29"
   updated: "2026-06-29"
+
+- title: Drive a browser with high-level commands, no Playwright
+  slug: browser-commands
+  path: examples/browser-commands-ts
+  description: Fill and submit a form with Steel's sessions.commands() API in TypeScript, using locator targets and typed results.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Steel APIs, Browser automation]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Drive a browser with high-level commands, no Playwright
+  slug: browser-commands
+  path: examples/browser-commands-py
+  description: Snapshot a page, find a ref, click it, and read where you landed with Steel's sessions.commands() API in Python.
+  authors: [junhsss]
+  language: Python
+  topics: [Steel APIs, Browser automation]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Read back what happened in a browser session
+  slug: agent-traces
+  path: examples/agent-traces-ts
+  description: Run a short task on Steel, then page through the session's semantic agent trace of clicks, typing, and navigations in TypeScript.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Steel APIs, Agents]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Read back what happened in a browser session
+  slug: agent-traces
+  path: examples/agent-traces-py
+  description: Fetch the agent trace for any Steel session in Python and summarize it by event type.
+  authors: [junhsss]
+  language: Python
+  topics: [Steel APIs, Agents]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Bill each customer for their Steel sessions
+  slug: session-cost
+  path: examples/session-cost-ts
+  description: Tag sessions with customer metadata, then total exact session cost per customer in TypeScript.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Steel APIs]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Bill each customer for their Steel sessions
+  slug: session-cost
+  path: examples/session-cost-py
+  description: Tag sessions with customer metadata, then total exact session cost per customer in Python.
+  authors: [junhsss]
+  language: Python
+  topics: [Steel APIs]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Read logs and recordings from a finished session
+  slug: session-observability
+  path: examples/session-observability-ts
+  description: Pull browser logs and the rrweb recording of a released Steel session in TypeScript.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Steel APIs, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Read logs and recordings from a finished session
+  slug: session-observability
+  path: examples/session-observability-py
+  description: Pull browser logs and the rrweb recording of a released Steel session in Python.
+  authors: [junhsss]
+  language: Python
+  topics: [Steel APIs, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Solve an image captcha by XPath
+  slug: captcha-image
+  path: examples/captcha-image-ts
+  description: Solve a text-in-image captcha on a Steel session with captchas.solveImage() in TypeScript.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Captchas, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Solve an image captcha by XPath
+  slug: captcha-image
+  path: examples/captcha-image-py
+  description: Solve a text-in-image captcha on a Steel session with captchas.solveImage() in Python.
+  authors: [junhsss]
+  language: Python
+  topics: [Captchas, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Drive a cloud browser from the agent-browser CLI
+  slug: agent-browser
+  path: examples/agent-browser
+  description: Attach Vercel Labs agent-browser to a Steel session over CDP and run snapshot, get, and eval commands against it.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Browser automation, Agents]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Run Skyvern tasks in a cloud browser
+  slug: skyvern
+  path: examples/skyvern
+  description: Run embedded Skyvern against a Steel session over CDP and extract structured output with a JSON schema.
+  authors: [junhsss]
+  language: Python
+  topics: [Agents, Typed output]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Give Hermes Agent a cloud browser
+  slug: hermes-agent
+  path: examples/hermes-agent
+  description: Point Hermes Agent's browser toolset at a Steel session with BROWSER_CDP_URL and run a task through AIAgent.
+  authors: [junhsss]
+  language: Python
+  topics: [Agents]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Give OpenClaw a cloud browser
+  slug: openclaw
+  path: examples/openclaw
+  description: Run an OpenClaw agent turn with a remote browser profile whose cdpUrl points at a Steel session.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Agents]
+  created: "2026-12-09"
+  updated: "2026-12-09"

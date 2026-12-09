@@ -176,7 +176,7 @@ export default function Page() {
           }}
         >
           <StatusDot status={status} />
-          <strong>steel × ai-sdk v6</strong>
+          <strong>steel × ai-sdk v7</strong>
           <span style={{ opacity: 0.55, marginLeft: 8 }}>
             browser agent · {status}
           </span>

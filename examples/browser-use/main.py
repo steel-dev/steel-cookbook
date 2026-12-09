@@ -9,7 +9,7 @@ import time
 import asyncio
 from dotenv import load_dotenv
 from steel import Steel
-from browser_use import Agent, BrowserSession
+from browser_use import Agent, Browser
 from browser_use.llm import ChatOpenAI
 
 load_dotenv()
@@ -52,8 +52,8 @@ async def main():
 
         cdp_url = f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
 
-        model = ChatOpenAI(model="gpt-5", api_key=OPENAI_API_KEY)
-        agent = Agent(task=TASK, llm=model, browser_session=BrowserSession(cdp_url=cdp_url))
+        model = ChatOpenAI(model="gpt-6.2-sol", api_key=OPENAI_API_KEY)
+        agent = Agent(task=TASK, llm=model, browser=Browser(cdp_url=cdp_url))
 
         start_time = time.time()
 
@@ -71,7 +71,7 @@ async def main():
             print(f"Duration: {duration} seconds")
             print(f"Task: {TASK}")
             if result:
-                print(f"Result:\n{result}")
+                print(f"Result:\n{result.final_result()}")
             print("=" * 60)
 
         except Exception as e:

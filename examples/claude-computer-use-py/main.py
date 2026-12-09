@@ -13,7 +13,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from steel import Steel
 from anthropic import Anthropic
-from anthropic.types.beta import BetaMessageParam
+from anthropic.types import MessageParam
 
 load_dotenv(override=True)
 
@@ -28,7 +28,7 @@ def format_today() -> str:
 
 BROWSER_SYSTEM_PROMPT = f"""<BROWSER_ENV>
   - You control a headful Chromium browser running in a VM with internet access.
-  - Chromium is already open; interact only through the "computer" tool (mouse, keyboard, scroll, screenshots).
+  - Chromium is already open; interact only through the computer tools (mouse, keyboard, scroll, screenshots).
   - Today's date is {format_today()}.
   </BROWSER_ENV>
   
@@ -63,8 +63,8 @@ class Agent:
     def __init__(self):
         self.client = Anthropic(api_key=ANTHROPIC_API_KEY)
         self.steel = Steel(steel_api_key=STEEL_API_KEY)
-        self.model = "claude-opus-4-7"
-        self.messages: List[BetaMessageParam] = []
+        self.model = "claude-opus-5-5"
+        self.messages: List[MessageParam] = []
         self.session = None
 
         self.viewport_width = 1280
@@ -73,11 +73,8 @@ class Agent:
         self.system_prompt = BROWSER_SYSTEM_PROMPT
         self.tools = [
             {
-                "type": "computer_20251124",
-                "name": "computer",
-                "display_width_px": self.viewport_width,
-                "display_height_px": self.viewport_height,
-                "display_number": 1,
+                "type": "computer_toolset_20260801",
+                "configs": {"zoom": {"enabled": False}},
             }
         ]
 
@@ -169,6 +166,7 @@ class Agent:
         scroll_amount: Optional[int] = None,
         duration: Optional[float] = None,
         key: Optional[str] = None,
+        start_coordinate: Optional[Tuple[int, int]] = None,
     ) -> str:
         if (
             coordinate
@@ -233,7 +231,10 @@ class Agent:
                 body["hold_keys"] = hk
 
         elif action == "left_click_drag":
-            start_x, start_y = self.center()
+            if start_coordinate and len(start_coordinate) == 2:
+                start_x, start_y = int(start_coordinate[0]), int(start_coordinate[1])
+            else:
+                start_x, start_y = self.center()
             end_x, end_y = coords
             body = {
                 "action": "drag_mouse",
@@ -324,27 +325,19 @@ class Agent:
         has_actions = False
         tool_results = []
 
-        assistant_content = []
+        assistant_content = [b.model_dump(exclude_none=True) for b in message.content]
         for block in message.content:
             if block.type == "text":
                 response_text += block.text
                 print(block.text)
-                assistant_content.append({"type": "text", "text": block.text})
             elif block.type == "tool_use":
                 has_actions = True
-                assistant_content.append(
-                    {
-                        "type": "tool_use",
-                        "id": block.id,
-                        "name": block.name,
-                        "input": block.input,
-                    }
-                )
                 tool_name = block.name
                 tool_input = block.input
                 print(f"{tool_name}({json.dumps(tool_input)})")
-                if tool_name == "computer":
-                    action = tool_input.get("action")
+                if block.toolset_name == "computer":
+                    action = tool_name
+                    is_click = action.endswith("_click") or action == "left_click_drag"
                     try:
                         screenshot_base64 = self.execute_computer_action(
                             action=action,
@@ -353,12 +346,14 @@ class Agent:
                             scroll_direction=tool_input.get("scroll_direction"),
                             scroll_amount=tool_input.get("scroll_amount"),
                             duration=tool_input.get("duration"),
-                            key=tool_input.get("key"),
+                            key=tool_input.get("text") if is_click else None,
+                            start_coordinate=tool_input.get("start_coordinate"),
                         )
                         tool_results.append(
                             {
                                 "type": "tool_result",
                                 "tool_use_id": block.id,
+                                "toolset_name": "computer",
                                 "content": [
                                     {
                                         "type": "image",
@@ -377,6 +372,7 @@ class Agent:
                             {
                                 "type": "tool_result",
                                 "tool_use_id": block.id,
+                                "toolset_name": "computer",
                                 "content": f"Error executing {action}: {e}",
                                 "is_error": True,
                             }
@@ -444,12 +440,11 @@ class Agent:
                             last_assistant_messages.pop(0)
 
             try:
-                response = self.client.beta.messages.create(
+                response = self.client.messages.create(
                     model=self.model,
-                    max_tokens=4096,
+                    max_tokens=16000,
                     messages=self.messages,
                     tools=self.tools,
-                    betas=["computer-use-2025-11-24"],
                 )
 
                 text, has_actions = self.process_response(response)

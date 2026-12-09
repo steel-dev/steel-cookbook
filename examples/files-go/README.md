@@ -10,29 +10,30 @@ uploaded, err := client.Sessions.Files.Upload(ctx, sess.ID, steel.SessionFileUpl
 })
 ```
 
-`bytes.NewReader` wraps the raw `[]byte` you got from `os.ReadFile`. What comes back is a `*steel.File` whose `Path` is a handle inside the session VM (typically `stock.csv` at the sandbox root). That path is meaningless on your laptop, and your laptop's paths are meaningless inside the session. Keeping that distinction straight is the whole point.
+`bytes.NewReader` wraps the raw `[]byte` you got from `os.ReadFile`. What comes back is a `*steel.File` whose `Path` is a handle inside the session VM (something like `/files/1dee09b4-...`, a generated name under `/files`). That path is meaningless on your laptop, and your laptop's paths are meaningless inside the session. Keeping that distinction straight is the whole point.
 
 ## Wiring a remote file into a DOM input
 
-chromedp's `chromedp.SetUploadFiles` resolves paths on the machine running chromedp, which is your laptop. The file we want lives on the Steel VM, so we drop to raw CDP from `github.com/chromedp/cdproto/dom` instead. `DOM.setFileInputFiles` runs browser-side, so `uploaded.Path` resolves against the session VM, exactly where `Upload` wrote the bytes. `setRemoteFileInput` wraps the three CDP calls in a `chromedp.ActionFunc` so it slots into a normal `chromedp.Run` task list:
+chromedp's `chromedp.SetUploadFiles` resolves paths on the machine running chromedp, which is your laptop. The file we want lives on the Steel VM, so we drop to raw CDP from `github.com/chromedp/cdproto/dom` instead. `DOM.setFileInputFiles` runs browser-side, so `uploaded.Path` resolves against the session VM, exactly where `Upload` wrote the bytes. `setRemoteFileInput` wraps the three `cdp.Call` invocations in a `chromedp.Func` so it slots into a normal `chromedp.Do` step list:
 
 ```go
-func setRemoteFileInput(selector, remotePath string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		root, err := dom.GetDocument().Do(ctx)
+func setRemoteFileInput(selector, remotePath string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+		doc, err := cdp.Call(ctx, t, dom.GetDocument, dom.GetDocumentParams{})
 		if err != nil {
 			return err
 		}
-		nodeID, err := dom.QuerySelector(root.NodeID, selector).Do(ctx)
+		found, err := cdp.Call(ctx, t, dom.QuerySelector, dom.QuerySelectorParams{NodeID: doc.Root.NodeID, Selector: selector})
 		if err != nil {
 			return err
 		}
-		return dom.SetFileInputFiles([]string{remotePath}).WithNodeID(nodeID).Do(ctx)
+		_, err = cdp.Call(ctx, t, dom.SetFileInputFiles, dom.SetFileInputFilesParams{Files: []string{remotePath}, NodeID: found.NodeID})
+		return err
 	})
 }
 ```
 
-After that it is ordinary chromedp: `WaitVisible("svg.main-svg")`, then `FullScreenshot` to `stock.png` on your local disk.
+After that it is ordinary chromedp: `waitForChart("svg.main-svg")` polls until the chart renders, then `FullScreenshot` writes `stock.png` to your local disk.
 
 ## Run it
 
@@ -51,7 +52,7 @@ Your output varies. Structure looks like this:
 Creating Steel session...
 Session created. Watch it live at https://app.steel.dev/sessions/ab12cd34...
 Uploading stock.csv to the session...
-Uploaded. Path inside the session VM: stock.csv
+Uploaded. Path inside the session VM: /files/1dee09b4-db85-4be8-98dd-7fe4b108cee8
 Loading csvplot.com and feeding it the uploaded file...
 Saved chart to stock.png
 Releasing session...
@@ -63,7 +64,7 @@ Releasing session...
 
 - **Upload from a URL.** `steel.FileParam` wraps bytes, but the underlying API also accepts a URL string for the file field. Pass `File: steel.Raw[io.Reader](url)` to fetch a report server-side and skip your machine entirely.
 - **Harvest generated files.** Swap the csvplot.com flow for a site that exports. After the download fires, call `client.Sessions.Files.List(ctx, sess.ID)` to discover the new path, then `client.Sessions.Files.Download(ctx, sess.ID, path)` to pull it back as an `*http.Response` whose `Body` streams the file.
-- **Target a nested path.** `SessionFileUploadParams` has an optional `Path` field. The default is the filename at the sandbox root; set `Path` with `steel.F` to nest the upload, for example under `inputs/`.
+- **Target a nested path.** `SessionFileUploadParams` has an optional `Path` field. The default is a generated name under `/files`; set `Path` with `steel.F` to nest the upload, for example under `inputs/`.
 
 ## Related
 

@@ -3,10 +3,9 @@
 
 use chromiumoxide::Browser;
 use futures::StreamExt;
-use rig_core::client::CompletionClient;
-use rig_core::completion::{Prompt, ToolDefinition};
-use rig_core::providers::anthropic;
-use rig_core::tool::Tool;
+use rig_agent::tool::{Tool, ToolContext};
+use rig_agent::AgentBuilder;
+use rig_core::providers::anthropic::Anthropic;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use steel_rs::Client;
@@ -40,23 +39,23 @@ impl Tool for Navigate {
     type Args = NavigateArgs;
     type Output = NavigateOutput;
 
-    async fn definition(&self, _prompt: String) -> ToolDefinition {
-        ToolDefinition {
-            name: Self::NAME.to_string(),
-            description: "Point the browser at a URL and wait for it to load. \
+    fn description(&self) -> String {
+        "Point the browser at a URL and wait for it to load. \
                 Call this before reading a page."
-                .to_string(),
-            parameters: json!({
+            .to_string()
+    }
+
+    fn parameters(&self) -> serde_json::Value {
+        json!({
                 "type": "object",
                 "properties": {
                     "url": { "type": "string", "description": "Absolute URL to open" }
                 },
                 "required": ["url"]
-            }),
-        }
+            })
     }
 
-    async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+    async fn call(&self, _ctx: &mut ToolContext, args: Self::Args) -> Result<Self::Output, Self::Error> {
         self.page
             .goto(args.url)
             .await
@@ -113,13 +112,14 @@ impl Tool for ExtractText {
     type Args = ExtractArgs;
     type Output = ExtractOutput;
 
-    async fn definition(&self, _prompt: String) -> ToolDefinition {
-        ToolDefinition {
-            name: Self::NAME.to_string(),
-            description: "Read the current page: visible text (capped) plus a list \
+    fn description(&self) -> String {
+        "Read the current page: visible text (capped) plus a list \
                 of links. Call this after navigate so you never guess selectors."
-                .to_string(),
-            parameters: json!({
+            .to_string()
+    }
+
+    fn parameters(&self) -> serde_json::Value {
+        json!({
                 "type": "object",
                 "properties": {
                     "max_chars": {
@@ -127,11 +127,10 @@ impl Tool for ExtractText {
                         "description": "Maximum characters of body text to return (default 6000)"
                     }
                 }
-            }),
-        }
+            })
     }
 
-    async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+    async fn call(&self, _ctx: &mut ToolContext, args: Self::Args) -> Result<Self::Output, Self::Error> {
         let text: String = self
             .page
             .evaluate("document.body.innerText")
@@ -177,7 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => raw,
     };
-    let (mut browser, mut handler) = Browser::connect(cdp_url).await?;
+    let (browser, mut handler) = Browser::connect(cdp_url).await?;
     let handler_task = tokio::spawn(async move { while handler.next().await.is_some() {} });
 
     let result = run(&browser, &anthropic_api_key).await;
@@ -186,7 +185,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = steel.sessions().release(&session.id).await {
         eprintln!("Error releasing session: {e}");
     }
-    let _ = browser.close().await;
     handler_task.abort();
 
     let answer = result?;
@@ -197,8 +195,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 async fn run(browser: &Browser, anthropic_api_key: &str) -> Result<String, Box<dyn std::error::Error>> {
     let page = browser.new_page("about:blank").await?;
 
-    let agent = anthropic::Client::new(anthropic_api_key)?
-        .agent("claude-sonnet-4-6")
+    let model = Anthropic::new(anthropic_api_key).completion("claude-sonnet-5-5");
+    let agent = AgentBuilder::new(model)
         .preamble(
             "You operate a Steel cloud browser through tools. Workflow: call navigate \
              to open the target URL, then extract_text to read the page, then answer \
@@ -210,6 +208,6 @@ async fn run(browser: &Browser, anthropic_api_key: &str) -> Result<String, Box<d
         .tool(ExtractText { page })
         .build();
 
-    let answer = agent.prompt(TASK).max_turns(8).await?;
-    Ok(answer)
+    let response = agent.prompt(TASK).max_turns(8).await?;
+    Ok(response.output())
 }

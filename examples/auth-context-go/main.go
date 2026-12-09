@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -97,7 +98,7 @@ func run(apiKey string) error {
 func withBrowser(ctx context.Context, websocketURL, apiKey string, fn func(context.Context) error) error {
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", websocketURL, apiKey)
 
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
@@ -110,23 +111,25 @@ func withBrowser(ctx context.Context, websocketURL, apiKey string, fn func(conte
 }
 
 func login(ctx context.Context) error {
-	return chromedp.Run(ctx,
+	return chromedp.Do(ctx,
 		chromedp.Navigate(loginURL),
-		chromedp.WaitVisible(`input[name="username"]`, chromedp.ByQuery),
-		chromedp.SendKeys(`input[name="username"]`, "practice", chromedp.ByQuery),
-		chromedp.SendKeys(`input[name="password"]`, "SuperSecretPassword!", chromedp.ByQuery),
-		chromedp.Click(`button[type="submit"]`, chromedp.ByQuery),
-		chromedp.WaitVisible("#username", chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS(`input[name="username"]`)),
+		chromedp.SendKeys(chromedp.CSS(`input[name="username"]`), "practice"),
+		chromedp.SendKeys(chromedp.CSS(`input[name="password"]`), "SuperSecretPassword!"),
+		chromedp.Click(chromedp.CSS(`button[type="submit"]`)),
+		chromedp.WaitVisible(chromedp.CSS("#username")),
 	)
 }
 
 func verifyAuth(ctx context.Context, label string) error {
-	var welcome string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.Navigate(secureURL),
-		chromedp.WaitVisible("#username", chromedp.ByQuery),
-		chromedp.Text("#username", &welcome, chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS("#username")),
 	); err != nil {
+		return fmt.Errorf("verify %s: %w", label, err)
+	}
+	welcome, err := chromedp.Run(ctx, chromedp.Text(chromedp.CSS("#username")))
+	if err != nil {
 		return fmt.Errorf("verify %s: %w", label, err)
 	}
 	if !strings.Contains(welcome, "Hi, practice!") {

@@ -1,6 +1,6 @@
 # Claude Computer Use (Go)
 
-Two typed unions meet in this recipe. Claude's Beta Messages API returns a `computer` tool call (`left_click` at `[640, 412]`, `type "claude opus"`, `scroll down 3`); Steel's Sessions Computer endpoint accepts a discriminated union of actions (`click_mouse`, `type_text`, `scroll`) and returns a screenshot. `main.go` is the agent loop that translates one into the other and feeds the screenshot back, using the official `anthropic-sdk-go` and `github.com/steel-dev/sdk/go` SDKs end to end with no hand-rolled HTTP.
+Two typed unions meet in this recipe. Claude's Messages API returns computer toolset calls (`left_click` at `[640, 412]`, `type "claude opus"`, `scroll down 3`); Steel's Sessions Computer endpoint accepts a discriminated union of actions (`click_mouse`, `type_text`, `scroll`) and returns a screenshot. `main.go` is the agent loop that translates one into the other and feeds the screenshot back, using the official `anthropic-sdk-go` and `github.com/steel-dev/sdk/go` SDKs end to end with no hand-rolled HTTP.
 
 A Steel session is a headful Chromium in a VM. The Computer endpoint (`client.Sessions.Computer`) runs a mouse or keyboard action server-side and, when you pass `Screenshot: true`, returns a base64 PNG in the same call. So one round-trip both acts and observes.
 
@@ -25,40 +25,37 @@ Every field on these structs is a `param.Field`, so each value goes in through `
 
 ## Reading Claude's turn
 
-The response side is the other union. `BetaMessage.Content` is a slice of `BetaContentBlockUnion`; `block.AsAny()` returns the concrete variant for a type switch:
+The response side is the other union. `Message.Content` is a slice of `ContentBlockUnion`; `block.AsAny()` returns the concrete variant for a type switch:
 
 ```go
 for _, block := range msg.Content {
     switch v := block.AsAny().(type) {
-    case anthropic.BetaTextBlock:
-        // narration; print it and echo it back as a text block
-    case anthropic.BetaToolUseBlock:
-        // v.Input is the action; execute it, return a screenshot
+    case anthropic.TextBlock:
+        // narration; print it
+    case anthropic.ToolUseBlock:
+        // v.Name is the action, v.Input its arguments
     }
 }
 ```
 
-`BetaToolUseBlock.Input` arrives as `any`. `processResponse` marshals it to JSON and unmarshals into a small `computerAction` struct to read `action`, `coordinate`, `text`, and the rest. The same `Input` value goes straight back into `NewBetaToolUseBlock` when echoing the assistant turn, so you never reconstruct it field by field.
+With the computer toolset, each call is its own `ToolUseBlock` whose `Name` is the action (`left_click`, `type`, `key`) and whose `ToolsetName` is `"computer"`. `Input` arrives as `any`; `processResponse` marshals it to JSON and unmarshals into a small `computerAction` struct to read `coordinate`, `text`, `start_coordinate`, and the rest. The assistant turn is echoed with `msg.ToParam()`, so thinking blocks and the `toolset_name` tags go back unchanged.
 
-Screenshots return to Claude as a `tool_result` whose content is a base64 image, built in `screenshotResult`. The `anthropic-sdk-go` ships `NewBetaToolResultBlock` for text results, but an image result needs the explicit struct: a `BetaToolResultBlockParam` whose `Content` holds a `BetaImageBlockParam` with a `BetaBase64ImageSourceParam`. The `ToolUseID` ties the screenshot back to the call that produced it.
+Screenshots return to Claude as a `tool_result` whose content is a base64 image, built in `screenshotResult`. The `anthropic-sdk-go` ships `NewToolResultBlock` for text results, but an image result needs the explicit struct: a `ToolResultBlockParam` whose `Content` holds an `ImageBlockParam` with a `Base64ImageSourceParam`. The `ToolUseID` ties the screenshot back to the call that produced it, and `ToolsetName: anthropic.String("computer")` is required on every toolset result.
 
 ## The loop
 
-`executeTask` seeds the history with the system prompt and the task, then on each turn calls the Beta Messages API and processes the response:
+`executeTask` seeds the history with the system prompt and the task, then on each turn calls the Messages API and processes the response:
 
 ```go
-resp, err := a.anthropicClient.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-    Model:     anthropic.ModelClaudeOpus4_7,
-    MaxTokens: 4096,
+resp, err := a.anthropicClient.Messages.New(ctx, anthropic.MessageNewParams{
+    Model:     anthropic.ModelClaudeOpus5_5,
+    MaxTokens: 16000,
     Messages:  a.messages,
     Tools:     a.tools,
-    Betas:     []string{"computer-use-2025-11-24"},
 })
 ```
 
-The tool is declared once in `NewAgent` with `anthropic.BetaToolUnionParamOfComputerUseTool20251124(viewportHeight, viewportWidth)`, which builds the `computer_20251124` definition. Keep the 1280x768 viewport in sync with the Steel session's `Dimensions` or clicks land in the wrong place. Three conditions end the loop: Claude returns only text (task done), the last assistant messages overlap more than 80% by word content (`wordOverlap`, a cheap stall detector), or the iteration count hits `maxIterations` (50).
-
-One SDK note worth its own line: `anthropic-sdk-go` v1.51.1 has no named constant for the `computer-use-2025-11-24` beta yet (its newest is `computer-use-2025-01-24`). Because `AnthropicBeta` is a string alias, the raw string in `Betas` is correct and type-checks. Swap in the constant if a later SDK release adds one.
+The tool is declared once in `NewAgent` as a `ToolUnionParam` holding a `ComputerToolset20260801Param` with `zoom` disabled. The toolset takes no display size: Claude clicks in the pixel space of the screenshots, so the 1280x768 Steel `Dimensions` are the coordinate system. Three conditions end the loop: Claude returns only text (task done), the last assistant messages overlap more than 80% by word content (`wordOverlap`, a cheap stall detector), or the iteration count hits `maxIterations` (50).
 
 ## Run it
 
@@ -83,10 +80,10 @@ View live session at: https://app.steel.dev/sessions/ab12cd34...
 Executing task: Go to Steel.dev and find the latest news
 ============================================================
 I'll navigate to Steel.dev and look for the latest news.
-computer({"action":"key","text":"ctrl+l"})
-computer({"action":"type","text":"https://steel.dev"})
-computer({"action":"key","text":"Return"})
-computer({"action":"screenshot"})
+key({"text":"ctrl+l"})
+type({"text":"https://steel.dev"})
+key({"text":"Return"})
+screenshot({})
 ...
 Task complete - no further actions requested
 
@@ -101,7 +98,7 @@ Expect roughly 60 to 180 seconds and 10 to 40 loop iterations for a simple brows
 ## Make it yours
 
 - **Change the task.** Edit `TASK` in `.env` or pass it inline.
-- **Tune the viewport.** `viewportWidth` and `viewportHeight` set both the Steel `Dimensions` and the tool's `display_*_px`. Keep them equal.
+- **Tune the viewport.** `viewportWidth` and `viewportHeight` set the Steel `Dimensions`, which are also Claude's coordinate space. Stay at or below 1920x1080; the API rejects oversized screenshots.
 - **Rework the system prompt.** `browserSystemPrompt` is where the browsing conventions live: date injection, the screenshot-after-submit rule, black-screen recovery.
 - **Raise the ceiling.** `maxIterations` is the safety net for long tasks.
 - **Hand off auth.** Pass `SessionContext` to `Sessions.New` to start authenticated. See [credentials](../credentials-ts) and [auth-context](../auth-context-ts).

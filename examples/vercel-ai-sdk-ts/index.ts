@@ -1,5 +1,5 @@
 /*
- * Build an AI browser agent with Vercel AI SDK v6 (ToolLoopAgent) and Steel.
+ * Build an AI browser agent with Vercel AI SDK v7 (ToolLoopAgent) and Steel.
  * https://github.com/steel-dev/steel-cookbook/tree/main/examples/vercel-ai-sdk-ts
  */
 
@@ -180,7 +180,7 @@ const extract = tool({
 });
 
 // A "final tool" pattern: the agent calls `reportFindings` last with the
-// Zod-typed result. The tool has no `execute`, so v6 stops the loop as soon
+// Zod-typed result. The tool has no `execute`, so v7 stops the loop as soon
 // as it's called. The structured output is the tool call's `input`.
 // (We can't use `output: Output.object(...)` alongside tools on Anthropic.
 // The provider forces JSON-only mode and disables tool calls.)
@@ -203,11 +203,11 @@ const reportFindings = tool({
       .min(1)
       .max(5),
   }),
-  // intentionally no execute: lacking execute makes v6 stop the loop
+  // intentionally no execute: lacking execute makes v7 stop the loop
 });
 
 const researchAgent = new ToolLoopAgent({
-  model: anthropic("claude-haiku-4-5"),
+  model: anthropic("claude-haiku-5-5"),
   instructions: [
     "You operate a Steel cloud browser via tools.",
     "Workflow: (1) call openSession, (2) navigate to the target URL,",
@@ -227,7 +227,7 @@ const researchAgent = new ToolLoopAgent({
 });
 
 async function main() {
-  console.log("Steel + AI SDK v6 (ToolLoopAgent) Starter");
+  console.log("Steel + AI SDK v7 (ToolLoopAgent) Starter");
   console.log("=".repeat(60));
 
   if (STEEL_API_KEY === "your-steel-api-key-here") {

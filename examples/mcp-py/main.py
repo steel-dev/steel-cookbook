@@ -7,7 +7,7 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP, Image
+from mcp.server.mcpserver import Image, MCPServer
 from playwright.async_api import Browser, Page, Playwright, async_playwright
 from steel import Steel
 
@@ -18,7 +18,7 @@ if not STEEL_API_KEY:
     sys.exit("Set STEEL_API_KEY (https://app.steel.dev/settings/api-keys)")
 
 steel = Steel(steel_api_key=STEEL_API_KEY)
-mcp = FastMCP("steel")
+mcp = MCPServer("steel")
 
 # The Steel session id is the handle the model threads back on every call, so the
 # server keeps no hidden "current browser": each tool names the session it drives.
@@ -130,7 +130,7 @@ def _release_all() -> None:
 
 if __name__ == "__main__":
     # Stdio carries the JSON-RPC stream on stdout, so the server prints nothing
-    # there itself; FastMCP owns it. run() blocks until the client disconnects.
+    # there itself; MCPServer owns it. run() blocks until the client disconnects.
     try:
         mcp.run()
     finally:
