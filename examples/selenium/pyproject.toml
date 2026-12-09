@@ -5,7 +5,7 @@ description = "Steel + Selenium: drive a cloud browser through the WebDriver pro
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "python-dotenv>=1.0.0",
-    "selenium>=4.18.1",
-    "steel-sdk>=0.9.0",
+    "python-dotenv>=1.2.0",
+    "selenium>=4.54.0",
+    "steel-sdk>=0.24.0",
 ]

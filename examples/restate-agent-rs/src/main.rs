@@ -79,17 +79,11 @@ struct OpenAiError {
     message: String,
 }
 
+struct ResearchSession;
+
 #[restate_sdk::object]
-trait ResearchSession {
-    async fn answer(req: Json<ResearchRequest>) -> Result<Json<ResearchResult>, HandlerError>;
-
-    #[shared]
-    async fn history() -> Result<Json<ResearchState>, HandlerError>;
-}
-
-struct ResearchSessionImpl;
-
-impl ResearchSession for ResearchSessionImpl {
+impl ResearchSession {
+    #[handler]
     async fn answer(
         &self,
         ctx: ObjectContext<'_>,
@@ -163,6 +157,7 @@ impl ResearchSession for ResearchSessionImpl {
         durable_final_answer(&ctx, &question, &state.observations).await
     }
 
+    #[handler]
     async fn history(
         &self,
         ctx: SharedObjectContext<'_>,
@@ -181,7 +176,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     dotenvy::dotenv().ok();
     HttpServer::new(
         Endpoint::builder()
-            .bind(ResearchSessionImpl.serve())
+            .bind(ResearchSession)
             .build(),
     )
     .listen_and_serve("0.0.0.0:9080".parse()?)

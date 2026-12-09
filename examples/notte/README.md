@@ -1,32 +1,47 @@
 # Notte Starter (Python)
 
-Notte builds its agent on top of a perception layer. Each step, `notte.Session` flattens the live DOM into a compact action space (labeled interactive elements, form fields, section headings) and hands that structured view to the reasoning model. The model picks an action by id, Notte translates it back into a browser command.
+Notte turns a live page into a structured action space (labeled interactive elements, form fields, section headings) and lets a model pick one action from it. Since 1.10, the open-source package drops the autonomous `notte.Agent` loop. You drive the browser yourself, one natural-language step at a time, with `notte.Session`.
 
-This recipe points that loop at a Steel session instead of a locally-launched browser.
+This recipe points that session at a Steel cloud browser instead of a locally-launched one.
 
 ```python
-with notte.Session(cdp_url=cdp_url) as notte_session:
-    agent = notte.Agent(
-        session=notte_session,
-        max_steps=5,
-        reasoning_model="gemini/gemini-2.5-flash",
-    )
-    response = agent.run(task=TASK)
+with notte.Session(cdp_url=cdp_url) as page:
+    page.execute(type="goto", url=START_URL)
+    for step in STEPS:
+        result = page.act(step)
+    article = page.scrape(instructions=EXTRACT, response_format=Article)
 ```
 
-`notte.Session(cdp_url=...)` is the integration surface. The default `perception_type` is `"fast"` (heuristic parser); pass `perception_type="deep"` on pages where the fast path misses elements.
+`notte.Session(cdp_url=...)` is the integration surface. Notte connects over CDP to the Steel session and never launches Chromium locally.
 
-`max_steps` caps iterations. The starter uses 5; sign-in / filter / extract flows typically want 15 to 30. The agent exits early when it marks the task complete.
+The three calls do different jobs:
+
+- `execute(type="goto", ...)` runs a typed action with no model involved.
+- `act("...")` observes the page, asks a decider for one operation (click, type, select, scroll) and one element, then runs it. It returns an `ActResult` with `status` (`executed`, `done`, `blocked`, ...), the chosen `operation` and a `confidence`.
+- `scrape(instructions=..., response_format=Article)` turns the page into markdown and has the model fill the Pydantic `Article` model.
+
+## Pointing Notte at Claude
+
+`act` and `scrape` need a model. Notte's LLM backend talks to any OpenAI-compatible endpoint, configured through environment variables. `main.py` sets defaults before importing `notte` so they use Claude through Anthropic's OpenAI-compatible API:
+
+```python
+os.environ.setdefault("NOTTE_ACT_DECIDER", "llm")
+os.environ.setdefault("NOTTE_LLM_BASE_URL", "https://api.anthropic.com/v1")
+os.environ.setdefault("NOTTE_LLM_API_KEY", ANTHROPIC_API_KEY)
+os.environ.setdefault("NOTTE_LLM_MODEL", MODEL)
+```
+
+`NOTTE_ACT_DECIDER=llm` forces the LLM decider. Without it, Notte prefers TypeSafe's Jev classifier when `TYPESAFE_API_KEY` or `OPENROUTER_API_KEY` is set. The default model is `claude-haiku-5-5`; set `NOTTE_LLM_MODEL` in `.env` to override it.
 
 ## Run it
 
 ```bash
 cd examples/notte
-cp .env.example .env          # set STEEL_API_KEY and GEMINI_API_KEY
+cp .env.example .env          # set STEEL_API_KEY and ANTHROPIC_API_KEY
 uv run main.py
 ```
 
-Get keys from [app.steel.dev](https://app.steel.dev/settings/api-keys) and [aistudio.google.com](https://aistudio.google.com/app/apikey). The session viewer URL prints as the script starts.
+Get keys from [app.steel.dev](https://app.steel.dev/settings/api-keys) and [console.anthropic.com](https://console.anthropic.com/). The session viewer URL prints as the script starts.
 
 Your output varies. Structure looks like this:
 
@@ -38,31 +53,31 @@ Starting Steel browser session...
 Steel Session created!
 View session at https://app.steel.dev/sessions/ab12cd34...
 
-Executing task: Go to Wikipedia and search for machine learning
-============================================================
+Opened https://en.wikipedia.org
+[executed] type "machine learning" in the search box -> fill
+[executed] submit the search -> press_key
 
 ============================================================
 TASK EXECUTION COMPLETED
 ============================================================
-Duration: 24.3 seconds
-Task: Go to Wikipedia and search for machine learning
-Result:
-Machine learning is a field of artificial intelligence...
+Duration: 18.4 seconds
+Title: Machine learning
+Summary:
+Machine learning is a field of study in artificial intelligence...
 ============================================================
-
 Releasing Steel session...
 Session completed. View replay at https://app.steel.dev/sessions/ab12cd34...
 Done!
 ```
 
-A default run takes ~25 seconds. The `finally` block calls `client.sessions.release(session.id)`.
+The `finally` block calls `client.sessions.release(session.id)` so the Steel session stops billing even when a step fails.
 
 ## Make it yours
 
-- **Change the task.** Set `TASK` in `.env` or edit the default in `main.py`.
-- **Raise `max_steps`.** Bump the ceiling on `notte.Agent(...)` for multi-page flows.
-- **Swap the reasoning model.** Change `reasoning_model` on `notte.Agent`. Flash for speed, GPT-5 or Sonnet for ambiguity.
-- **Switch to deep perception.** Pass `perception_type="deep"` to `notte.Session(...)` when the fast heuristics miss elements.
+- **Change the steps.** Edit `STEPS` in `main.py`. Each entry is one action, so split "log in" into "type the email", "type the password", "click sign in".
+- **Pass secrets as variables.** `page.act('type {{email}} in the email field', variables={"email": ...})` substitutes the value after the model call, so it never reaches the model.
+- **Change the start page.** Set `START_URL` in `.env`.
+- **Swap the model.** Set `NOTTE_LLM_MODEL=claude-sonnet-5-5` for harder pages.
 - **Turn on stealth.** Add `use_proxy=True`, `solve_captcha=True`, or `session_timeout=1800000` to `client.sessions.create()` for sites with anti-bot.
 
 ## Related

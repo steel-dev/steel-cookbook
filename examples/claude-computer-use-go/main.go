@@ -18,10 +18,9 @@ import (
 )
 
 const (
-	computerUseBeta = "computer-use-2025-11-24"
-	maxIterations   = 50
-	viewportWidth   = 1280
-	viewportHeight  = 768
+	maxIterations  = 50
+	viewportWidth  = 1280
+	viewportHeight = 768
 )
 
 func envOr(key, fallback string) string {
@@ -35,7 +34,7 @@ func browserSystemPrompt() string {
 	today := time.Now().Format("Monday, January 02, 2006")
 	return fmt.Sprintf(`<BROWSER_ENV>
   - You control a headful Chromium browser running in a VM with internet access.
-  - Chromium is already open; interact only through the "computer" tool (mouse, keyboard, scroll, screenshots).
+  - Chromium is already open; interact only through the computer tools (mouse, keyboard, scroll, screenshots).
   - Today's date is %s.
   </BROWSER_ENV>
 
@@ -73,15 +72,16 @@ type computerAction struct {
 	ScrollDirection string   `json:"scroll_direction"`
 	ScrollAmount    int      `json:"scroll_amount"`
 	Duration        *float64 `json:"duration"`
-	Key             string   `json:"key"`
+	StartCoordinate []int    `json:"start_coordinate"`
+	Key             string   `json:"-"`
 }
 
 type Agent struct {
 	steelClient     *steel.Client
 	anthropicClient anthropic.Client
 	model           anthropic.Model
-	messages        []anthropic.BetaMessageParam
-	tools           []anthropic.BetaToolUnionParam
+	messages        []anthropic.MessageParam
+	tools           []anthropic.ToolUnionParam
 	session         *steel.Session
 }
 
@@ -89,9 +89,13 @@ func NewAgent(steelKey, anthropicKey string) *Agent {
 	return &Agent{
 		steelClient:     steel.NewClient(steeloption.WithSteelAPIKey(steelKey)),
 		anthropicClient: anthropic.NewClient(option.WithAPIKey(anthropicKey)),
-		model:           anthropic.ModelClaudeOpus4_7,
-		tools: []anthropic.BetaToolUnionParam{
-			anthropic.BetaToolUnionParamOfComputerUseTool20251124(viewportHeight, viewportWidth),
+		model:           anthropic.ModelClaudeOpus5_5,
+		tools: []anthropic.ToolUnionParam{
+			{OfComputerToolset20260801: &anthropic.ComputerToolset20260801Param{
+				Configs: anthropic.ComputerToolsetConfigsParam{
+					Zoom: anthropic.ComputerZoomConfigParam{Enabled: anthropic.Bool(false)},
+				},
+			}},
 		},
 	}
 }
@@ -265,6 +269,9 @@ func (a *Agent) executeComputerAction(ctx context.Context, act computerAction) (
 
 	case "left_click_drag":
 		sx, sy := a.center()
+		if len(act.StartCoordinate) == 2 {
+			sx, sy = act.StartCoordinate[0], act.StartCoordinate[1]
+		}
 		path := [][]float64{{float64(sx), float64(sy)}, coords}
 		req := steel.SessionComputerParamsBodyDragMouse{
 			Action:     steel.F(steel.SessionComputerParamsBodyDragMouseActionDragMouse),
@@ -356,24 +363,21 @@ func (a *Agent) executeComputerAction(ctx context.Context, act computerAction) (
 	}
 }
 
-func (a *Agent) processResponse(ctx context.Context, msg *anthropic.BetaMessage) (string, bool) {
+func (a *Agent) processResponse(ctx context.Context, msg *anthropic.Message) (string, bool) {
 	var responseText string
-	var assistantBlocks []anthropic.BetaContentBlockParamUnion
-	var toolResults []anthropic.BetaContentBlockParamUnion
+	var toolResults []anthropic.ContentBlockParamUnion
 
 	for _, block := range msg.Content {
 		switch v := block.AsAny().(type) {
-		case anthropic.BetaTextBlock:
+		case anthropic.TextBlock:
 			responseText += v.Text
 			fmt.Println(v.Text)
-			assistantBlocks = append(assistantBlocks, anthropic.NewBetaTextBlock(v.Text))
 
-		case anthropic.BetaToolUseBlock:
-			assistantBlocks = append(assistantBlocks, anthropic.NewBetaToolUseBlock(v.ID, v.Input, v.Name))
+		case anthropic.ToolUseBlock:
 			if raw, err := json.Marshal(v.Input); err == nil {
 				fmt.Printf("%s(%s)\n", v.Name, raw)
 			}
-			if v.Name != "computer" {
+			if v.ToolsetName != "computer" {
 				continue
 			}
 
@@ -381,39 +385,43 @@ func (a *Agent) processResponse(ctx context.Context, msg *anthropic.BetaMessage)
 			if raw, err := json.Marshal(v.Input); err == nil {
 				_ = json.Unmarshal(raw, &act)
 			}
+			act.Action = v.Name
+			if strings.HasSuffix(v.Name, "_click") || v.Name == "left_click_drag" {
+				act.Key = act.Text
+			}
 
 			screenshot, err := a.executeComputerAction(ctx, act)
 			if err != nil {
 				fmt.Printf("Error executing %s: %v\n", act.Action, err)
-				toolResults = append(toolResults, anthropic.NewBetaToolResultBlock(v.ID, fmt.Sprintf("Error executing %s: %v", act.Action, err), true))
+				errResult := anthropic.NewToolResultBlock(v.ID, fmt.Sprintf("Error executing %s: %v", act.Action, err), true)
+				errResult.OfToolResult.ToolsetName = anthropic.String("computer")
+				toolResults = append(toolResults, errResult)
 				continue
 			}
 			toolResults = append(toolResults, screenshotResult(v.ID, screenshot))
 		}
 	}
 
-	a.messages = append(a.messages, anthropic.BetaMessageParam{
-		Role:    anthropic.BetaMessageParamRoleAssistant,
-		Content: assistantBlocks,
-	})
+	a.messages = append(a.messages, msg.ToParam())
 	if len(toolResults) > 0 {
-		a.messages = append(a.messages, anthropic.NewBetaUserMessage(toolResults...))
+		a.messages = append(a.messages, anthropic.NewUserMessage(toolResults...))
 	}
 
 	return responseText, len(toolResults) > 0
 }
 
-func screenshotResult(toolUseID, base64PNG string) anthropic.BetaContentBlockParamUnion {
-	return anthropic.BetaContentBlockParamUnion{
-		OfToolResult: &anthropic.BetaToolResultBlockParam{
-			ToolUseID: toolUseID,
-			Content: []anthropic.BetaToolResultBlockParamContentUnion{
+func screenshotResult(toolUseID, base64PNG string) anthropic.ContentBlockParamUnion {
+	return anthropic.ContentBlockParamUnion{
+		OfToolResult: &anthropic.ToolResultBlockParam{
+			ToolUseID:   toolUseID,
+			ToolsetName: anthropic.String("computer"),
+			Content: []anthropic.ToolResultBlockParamContentUnion{
 				{
-					OfImage: &anthropic.BetaImageBlockParam{
-						Source: anthropic.BetaImageBlockParamSourceUnion{
-							OfBase64: &anthropic.BetaBase64ImageSourceParam{
+					OfImage: &anthropic.ImageBlockParam{
+						Source: anthropic.ImageBlockParamSourceUnion{
+							OfBase64: &anthropic.Base64ImageSourceParam{
 								Data:      base64PNG,
-								MediaType: anthropic.BetaBase64ImageSourceMediaTypeImagePNG,
+								MediaType: anthropic.Base64ImageSourceMediaTypeImagePNG,
 							},
 						},
 					},
@@ -447,9 +455,9 @@ func wordOverlap(a, b string) float64 {
 }
 
 func (a *Agent) executeTask(ctx context.Context, task string) (string, error) {
-	a.messages = []anthropic.BetaMessageParam{
-		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(browserSystemPrompt())),
-		anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(task)),
+	a.messages = []anthropic.MessageParam{
+		anthropic.NewUserMessage(anthropic.NewTextBlock(browserSystemPrompt())),
+		anthropic.NewUserMessage(anthropic.NewTextBlock(task)),
 	}
 
 	fmt.Printf("Executing task: %s\n", task)
@@ -470,12 +478,11 @@ func (a *Agent) executeTask(ctx context.Context, task string) (string, error) {
 
 	var finalText string
 	for iter := 0; iter < maxIterations; iter++ {
-		resp, err := a.anthropicClient.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+		resp, err := a.anthropicClient.Messages.New(ctx, anthropic.MessageNewParams{
 			Model:     a.model,
-			MaxTokens: 4096,
+			MaxTokens: 16000,
 			Messages:  a.messages,
 			Tools:     a.tools,
-			Betas:     []string{computerUseBeta},
 		})
 		if err != nil {
 			return "", fmt.Errorf("error during task execution: %w", err)

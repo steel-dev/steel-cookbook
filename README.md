@@ -40,11 +40,16 @@ Foundation examples for browser automation with Steel. Start here if you're new 
 
 ### Steel APIs
 
-Use Steel's direct API utilities to scrape, screenshot, and PDF a page without a browser library.
+Use Steel's direct APIs to scrape pages, drive a browser with commands, and inspect sessions without a browser library.
 
 | Example Name | Languages |
 |--------------|-----------|
 | <a id="scrape">Scrape, Screenshot, and PDF</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/scrape-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/scrape-py) [<img src="https://skillicons.dev/icons?i=rust" width="24" height="24">](examples/scrape-rs) [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/scrape-go) |
+| <a id="browser-commands">Browser Commands</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/browser-commands-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/browser-commands-py) |
+| <a id="agent-traces">Agent Traces</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/agent-traces-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/agent-traces-py) |
+| <a id="session-cost">Per-customer Session Cost</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/session-cost-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/session-cost-py) |
+| <a id="session-observability">Session Logs and Recordings</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/session-observability-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/session-observability-py) |
+| <a id="captcha-image">Image CAPTCHA Solving</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/captcha-image-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/captcha-image-py) |
 
 ### AI Agents
 
@@ -77,8 +82,8 @@ Specialized frameworks that provide high-level abstractions for building AI-powe
 | <a id="agno">Agno</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/agno) |
 | <a id="crewai">CrewAI</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/crewai) |
 | <a id="notte">Notte</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/notte) |
-| <a id="vercel-ai-sdk">Vercel AI SDK v6</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/vercel-ai-sdk-ts) |
-| <a id="vercel-ai-sdk-nextjs">Vercel AI SDK v6 (Next.js)</a> | [<img src="https://skillicons.dev/icons?i=nextjs" width="24" height="24">](examples/vercel-ai-sdk-nextjs) |
+| <a id="vercel-ai-sdk">Vercel AI SDK v7</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/vercel-ai-sdk-ts) |
+| <a id="vercel-ai-sdk-nextjs">Vercel AI SDK v7 (Next.js)</a> | [<img src="https://skillicons.dev/icons?i=nextjs" width="24" height="24">](examples/vercel-ai-sdk-nextjs) |
 | <a id="stripe-projects-web-agent">Stripe Projects Web Agent</a> | [<img src="https://skillicons.dev/icons?i=nextjs" width="24" height="24">](examples/stripe-projects-web-agent) |
 | <a id="openai-agents">OpenAI Agents SDK</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/openai-agents-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/openai-agents-py) |
 | <a id="langgraph">LangGraph</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/langgraph) |
@@ -93,6 +98,10 @@ Specialized frameworks that provide high-level abstractions for building AI-powe
 | <a id="langchaingo">LangChainGo (Go)</a> | [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/langchaingo) |
 | <a id="google-adk">Google ADK</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/google-adk-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/google-adk-py) [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/google-adk-go) |
 | <a id="restate-agent">Restate Durable Agent</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/restate-agent-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/restate-agent-py) [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/restate-agent-go) [<img src="https://skillicons.dev/icons?i=rust" width="24" height="24">](examples/restate-agent-rs) |
+| <a id="agent-browser">agent-browser CLI</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/agent-browser) |
+| <a id="openclaw">OpenClaw</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/openclaw) |
+| <a id="skyvern">Skyvern</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/skyvern) |
+| <a id="hermes-agent">Hermes Agent</a> | [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/hermes-agent) |
 
 ### Advanced Features
 
@@ -128,13 +137,15 @@ Steel platform features that enhance your browser automation workflows with pers
 - [Inngest AgentKit](examples/agentkit) - Multi-agent networks and web scraping
 - [Magnitude](examples/magnitude) - AI-powered testing framework
 - [Mastra](examples/mastra) - Typed agents with the Mastra Model Router and Studio playground
-- [Vercel AI SDK v6](examples/vercel-ai-sdk-ts) - ToolLoopAgent with typed tools and structured output
-- [Vercel AI SDK v6 (Next.js)](examples/vercel-ai-sdk-nextjs) - Next.js chat app with streamText, useChat, and an embedded Live View
+- [Vercel AI SDK v7](examples/vercel-ai-sdk-ts) - ToolLoopAgent with typed tools and structured output
+- [Vercel AI SDK v7 (Next.js)](examples/vercel-ai-sdk-nextjs) - Next.js chat app with streamText, useChat, and an embedded Live View
 - [Stripe Projects Web Agent](examples/stripe-projects-web-agent) - Stripe Projects provisions Steel, OpenRouter, and Vercel for a bounded Next.js browser agent with embedded Live View
 - [OpenAI Agents SDK](examples/openai-agents-ts) - Agent with tool() + Zod outputType for structured final answers
 - [Claude Agent SDK](examples/claude-agent-sdk-ts) - Anthropic's first-party agent loop with Steel exposed as in-process MCP tools
 - [Deep Research](examples/deep-research-ts) - Lead orchestrator dispatches parallel researcher subagents on Claude Agent SDK, each driving its own Steel session
 - [Restate Durable Agent](examples/restate-agent-ts) - Durable browser research session with Restate state and Steel scraping
+- [agent-browser](examples/agent-browser) - Attach the agent-browser CLI to a Steel session over CDP
+- [OpenClaw](examples/openclaw) - OpenClaw agent with a remote browser profile pointed at Steel
 
 **Advanced Features**
 - [Auth Context](examples/auth-context-ts) - Reuse authentication across sessions
@@ -146,6 +157,11 @@ Steel platform features that enhance your browser automation workflows with pers
 - [Secret Connections](examples/secret-connections-ts) - Connect 1Password or HashiCorp Vault and test the connection
 - [Extensions](examples/extensions-ts) - Browser extension support
 - [Files API](examples/files-ts) - File upload and download handling
+- [Browser Commands](examples/browser-commands-ts) - Snapshot, click, and fill with sessions.commands(), no Playwright
+- [Agent Traces](examples/agent-traces-ts) - Read the semantic trace of clicks, typing, and navigations
+- [Per-customer Session Cost](examples/session-cost-ts) - Tag sessions per customer and total their cost
+- [Session Logs and Recordings](examples/session-observability-ts) - Pull browser logs and the session recording after a run
+- [Image CAPTCHA Solving](examples/captcha-image-ts) - Solve an image CAPTCHA by XPath with captchas.solveImage()
 
 ### Python
 
@@ -159,6 +175,13 @@ Steel platform features that enhance your browser automation workflows with pers
 - [OpenAI Computer Use](examples/openai-computer-use-py) - OpenAI computer use agent
 - [Gemini Computer Use](examples/gemini-computer-use-py) - Google Gemini integration
 
+**Steel APIs**
+- [Browser Commands](examples/browser-commands-py) - Snapshot, click, and fill with sessions.commands(), no Playwright
+- [Agent Traces](examples/agent-traces-py) - Read the semantic trace of clicks, typing, and navigations
+- [Per-customer Session Cost](examples/session-cost-py) - Tag sessions per customer and total their cost
+- [Session Logs and Recordings](examples/session-observability-py) - Pull browser logs and the session recording after a run
+- [Image CAPTCHA Solving](examples/captcha-image-py) - Solve an image CAPTCHA by XPath with captchas.solveImage()
+
 **Agent Frameworks**
 - [Stagehand](examples/stagehand-py) - Stagehand with Python
 - [Browser-use](examples/browser-use) - Browser-use agent framework
@@ -166,7 +189,7 @@ Steel platform features that enhance your browser automation workflows with pers
 - [Browser-use + reCAPTCHA v2 (Manual)](examples/browser-use-captcha-manual) - Manual reCAPTCHA v2 workflow
 - [Agno](examples/agno) - Agno toolkit-based automation
 - [CrewAI](examples/crewai) - Multi-agent collaboration framework
-- [Notte](examples/notte) - Notte browser agent framework
+- [Notte](examples/notte) - Step-by-step act and scrape calls with Notte sessions
 - [OpenAI Agents SDK](examples/openai-agents-py) - Agent with @function_tool + Pydantic output_type
 - [LangGraph](examples/langgraph) - Explicit state-machine agent loop with structured-output formatter
 - [Pydantic AI](examples/pydantic-ai) - Provider-agnostic typed agent with deps_type and output_type
@@ -174,6 +197,8 @@ Steel platform features that enhance your browser automation workflows with pers
 - [Claude Agent SDK](examples/claude-agent-sdk-py) - Anthropic's first-party agent loop with Steel exposed as in-process MCP tools
 - [Deep Research](examples/deep-research-py) - Lead orchestrator dispatches parallel researcher subagents on Claude Agent SDK, each driving its own Steel session
 - [Restate Durable Agent](examples/restate-agent-py) - Durable browser research session with Restate state and Steel scraping
+- [Skyvern](examples/skyvern) - Embedded Skyvern task with JSON-schema output on a Steel browser
+- [Hermes Agent](examples/hermes-agent) - Hermes browser toolset pointed at Steel with BROWSER_CDP_URL
 
 ---
 

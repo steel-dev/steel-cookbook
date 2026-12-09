@@ -20,7 +20,7 @@ this.page = this.browser.contexts()[0].pages()[0];
 
 `deviceConfig.device: "mobile"` tells Steel to spin up Chrome with a mobile user agent, mobile viewport, and touch-capable device metrics.
 
-The action switch in `executeComputerAction` maps Claude's computer-use vocabulary onto Playwright calls: `left_click` becomes `page.mouse.click(x, y)`, `type` chunks through `page.keyboard.type` with a 12 ms delay per keystroke, `scroll` multiplies `scroll_amount` by 100 and calls `page.mouse.wheel`, `key` splits on `+` so `ctrl+a` routes through `CUA_KEY_TO_PLAYWRIGHT_KEY` into real modifier-plus-key presses.
+The action switch in `executeComputerAction` maps each toolset member call (the `tool_use` block's `name`) onto Playwright calls: `left_click` becomes `page.mouse.click(x, y)`, `type` chunks through `page.keyboard.type` with a 12 ms delay per keystroke, `scroll` multiplies `scroll_amount` by 100 and calls `page.mouse.wheel`, `key` splits on `+` so `ctrl+a` routes through `CUA_KEY_TO_PLAYWRIGHT_KEY` into real modifier-plus-key presses.
 
 ## Dimensions come from the session
 
@@ -42,7 +42,7 @@ async initialize() {
 }
 ```
 
-`ClaudeAgent` reads those dimensions back through `computer.getDimensions()` and threads them into both the system prompt and the `computer_20251124` tool definition. Order matters. Instantiate `ClaudeAgent` before `computer.initialize()` completes and the agent captures the placeholder while the real page is rendered at the mobile size Steel picked.
+`ClaudeAgent` reads those dimensions back through `computer.getDimensions()` and threads them into the system prompt. The `computer_toolset_20260801` tool definition takes no display size (Claude clicks in screenshot pixels), so the screenshot and the prompt have to describe the same viewport. Order matters. Instantiate `ClaudeAgent` before `computer.initialize()` completes and the agent captures the placeholder while the real page is rendered at the mobile size Steel picked.
 
 ## Clamping coordinates
 
@@ -89,10 +89,10 @@ View live session at: https://app.steel.dev/sessions/ab12cd34...
 Executing task: Go to amazon.com, search for 'iPhone 16 Pro Max'...
 ============================================================
 I'll start by taking a screenshot to see the current state.
-computer({"action":"screenshot"})
+screenshot({})
 Taking screenshot with dimensions: 390x844
-computer({"action":"left_click","coordinate":[195,120]})
-computer({"action":"type","text":"iPhone 16 Pro Max"})
+left_click({"coordinate":[195,120]})
+type({"text":"iPhone 16 Pro Max"})
 ...
 TASK_COMPLETED: iPhone 16 Pro Max is $1,199 and in stock.
 

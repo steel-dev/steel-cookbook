@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -110,15 +111,21 @@ func seedCart(ctx context.Context, client *steel.Client, apiKey string) (string,
 	defer cancelRun()
 
 	fmt.Println("Adding the first book to the cart...")
-	var clicked bool
-	var qty string
-	err = chromedp.Run(runCtx,
+	err = chromedp.Do(runCtx,
 		chromedp.Navigate(booksURL),
-		chromedp.WaitVisible(".product-grid, .item-box", chromedp.ByQuery),
-		chromedp.Evaluate(clickAddToCart, &clicked),
-		chromedp.Sleep(2*time.Second),
-		chromedp.Evaluate(cartQty, &qty),
+		chromedp.WaitVisible(chromedp.CSS(".product-grid, .item-box")),
 	)
+	if err != nil {
+		return "", "", fmt.Errorf("seed cart: %w", err)
+	}
+	clicked, err := chromedp.Run(runCtx, chromedp.Evaluate[bool](clickAddToCart))
+	if err != nil {
+		return "", "", fmt.Errorf("seed cart: %w", err)
+	}
+	if err := chromedp.Do(runCtx, chromedp.Sleep(2*time.Second)); err != nil {
+		return "", "", fmt.Errorf("seed cart: %w", err)
+	}
+	qty, err := chromedp.Run(runCtx, chromedp.Evaluate[string](cartQty))
 	if err != nil {
 		return "", "", fmt.Errorf("seed cart: %w", err)
 	}
@@ -150,12 +157,14 @@ func verifyCart(ctx context.Context, client *steel.Client, apiKey, profileID str
 	defer cancelRun()
 
 	fmt.Println("Opening the cart in the new browser...")
-	var rows int
-	err = chromedp.Run(runCtx,
+	err = chromedp.Do(runCtx,
 		chromedp.Navigate(cartURL),
-		chromedp.WaitVisible(".page-title", chromedp.ByQuery),
-		chromedp.Evaluate(countCartRows, &rows),
+		chromedp.WaitVisible(chromedp.CSS(".page-title")),
 	)
+	if err != nil {
+		return 0, "", fmt.Errorf("verify cart: %w", err)
+	}
+	rows, err := chromedp.Run(runCtx, chromedp.Evaluate[int](countCartRows))
 	if err != nil {
 		return 0, "", fmt.Errorf("verify cart: %w", err)
 	}
@@ -165,7 +174,7 @@ func verifyCart(ctx context.Context, client *steel.Client, apiKey, profileID str
 
 func connect(ctx context.Context, websocketURL, apiKey string) (context.Context, context.CancelFunc) {
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", websocketURL, apiKey)
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
 	return browserCtx, func() {
 		cancelBrowser()

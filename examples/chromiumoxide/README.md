@@ -12,13 +12,7 @@ let handle = tokio::spawn(async move { while handler.next().await.is_some() {} }
 
 chromiumoxide splits the API surface (`browser`, `page`) from the connection's event loop (`handler`). The `browser` handle only queues CDP commands. Nothing is sent, and no response ever comes back, until something polls `handler` to completion. If you skip the spawn, `browser.new_page(...)` does not error: it hangs forever, because the future that would resolve it is never driven. This is the single most common chromiumoxide mistake. Spawn the drain loop right after `connect`, keep the `JoinHandle`, and abort it on the way out. `run` does exactly that.
 
-One build-time gotcha that follows from the same design. chromiumoxide is runtime-agnostic and defaults to the `async-std` runtime, so a tokio program must opt in explicitly. The dependency in `Cargo.toml` is:
-
-```toml
-chromiumoxide = { version = "0.7", default-features = false, features = ["tokio-runtime"] }
-```
-
-Leave `default-features` on and the spawned handler silently runs on the wrong reactor, which surfaces as the same hang. Turn them off and name `tokio-runtime`.
+chromiumoxide 0.9 runs on tokio only, so the dependency in `Cargo.toml` is just `chromiumoxide = "0.9"`. The `async-tungstenite` line next to it pins the same 0.32 release chromiumoxide uses and turns on `tokio-native-tls`, which the `wss://` connection to Steel needs.
 
 Everything after the spawn is ordinary scraping. `run` opens Hacker News, waits for navigation, reads the title and full HTML, then pulls the top five stories with one `page.evaluate` call. The browser returns JSON, and chromiumoxide's `into_value` deserializes it straight into a `Vec<Story>`, so the extraction stays typed rather than a pile of per-element awaits:
 

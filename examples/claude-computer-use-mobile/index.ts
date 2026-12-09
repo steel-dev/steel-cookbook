@@ -9,10 +9,11 @@ import type { Browser, Page } from "playwright";
 import { Steel } from "steel-sdk";
 import Anthropic from "@anthropic-ai/sdk";
 import type {
-  BetaMessageParam,
-  BetaToolResultBlockParam,
-  BetaMessage,
-} from "@anthropic-ai/sdk/resources/beta/messages/messages";
+  MessageParam,
+  ToolResultBlockParam,
+  Message,
+  ToolUnion,
+} from "@anthropic-ai/sdk/resources/messages/messages";
 
 dotenv.config();
 
@@ -98,9 +99,8 @@ const BLOCKED_DOMAINS = [
   "ilanbigio.com",
 ];
 
-const MODEL = "claude-opus-4-7";
-const TOOL_TYPE = "computer_20251124";
-const BETA_FLAG = "computer-use-2025-11-24";
+const MODEL = "claude-opus-5-5";
+const TOOL_TYPE = "computer_toolset_20260801";
 
 const CUA_KEY_TO_PLAYWRIGHT_KEY: Record<string, string> = {
   "/": "Divide",
@@ -359,6 +359,7 @@ class SteelBrowser {
     scrollAmount?: number,
     duration?: number,
     key?: string,
+    startCoordinate?: [number, number] | number[],
   ): Promise<string> {
     if (!this.page) throw new Error("Page not initialized");
 
@@ -526,6 +527,10 @@ class SteelBrowser {
         await this.page.mouse.move(x, y);
         this.lastMousePosition = [x, y];
       } else if (action === "left_click_drag") {
+        if (startCoordinate !== undefined) {
+          const [sx, sy] = this.validateAndGetCoordinates(startCoordinate);
+          await this.page.mouse.move(sx, sy);
+        }
         await this.page.mouse.down();
         await this.page.mouse.move(x, y);
         await this.page.mouse.up();
@@ -607,9 +612,9 @@ class SteelBrowser {
 class ClaudeAgent {
   private client: Anthropic;
   private computer: SteelBrowser;
-  private messages: BetaMessageParam[];
+  private messages: MessageParam[];
   private model: string;
-  private tools: any[];
+  private tools: ToolUnion[];
   private systemPrompt: string;
   private viewportWidth: number;
   private viewportHeight: number;
@@ -636,10 +641,7 @@ class ClaudeAgent {
     this.tools = [
       {
         type: TOOL_TYPE,
-        name: "computer",
-        display_width_px: width,
-        display_height_px: height,
-        display_number: 1,
+        configs: { zoom: { enabled: false } },
       },
     ];
   }
@@ -684,15 +686,15 @@ class ClaudeAgent {
   }
 
   async processResponse(
-    message: BetaMessage,
+    message: Message,
   ): Promise<{ text: string; hasActions: boolean }> {
     let responseText = "";
     let hasActions = false;
-    const toolResults: BetaToolResultBlockParam[] = [];
+    const toolResults: ToolResultBlockParam[] = [];
 
     this.messages.push({
       role: "assistant",
-      content: message.content as any,
+      content: message.content,
     });
 
     for (const block of message.content) {
@@ -706,17 +708,20 @@ class ClaudeAgent {
 
         console.log(`${toolName}(${JSON.stringify(toolInput)})`);
 
-        if (toolName === "computer") {
-          const action = toolInput.action;
+        if (block.toolset_name === "computer") {
+          const action = toolName;
+          const isClick =
+            action.endsWith("_click") || action === "left_click_drag";
           try {
             const screenshotBase64 = await this.computer.executeComputerAction(
               action,
-              toolInput.text,
+              isClick ? undefined : toolInput.text,
               toolInput.coordinate,
               toolInput.scroll_direction,
               toolInput.scroll_amount,
               toolInput.duration,
-              toolInput.key,
+              isClick ? toolInput.text : undefined,
+              toolInput.start_coordinate,
             );
 
             if (action === "screenshot") {
@@ -726,6 +731,7 @@ class ClaudeAgent {
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: [
                 {
                   type: "image",
@@ -742,6 +748,7 @@ class ClaudeAgent {
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: `Error executing ${action}: ${String(error)}`,
               is_error: true,
             });
@@ -885,19 +892,12 @@ class ClaudeAgent {
       }
 
       try {
-        const response = await this.client.beta.messages.create(
-          {
-            model: this.model,
-            max_tokens: 4096,
-            messages: this.messages,
-            tools: this.tools,
-          },
-          {
-            headers: {
-              "anthropic-beta": BETA_FLAG,
-            },
-          },
-        );
+        const response = await this.client.messages.create({
+          model: this.model,
+          max_tokens: 16000,
+          messages: this.messages,
+          tools: this.tools,
+        });
 
         if (debug) {
           pp(response);

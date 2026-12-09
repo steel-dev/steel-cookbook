@@ -1,6 +1,6 @@
 # Browser Use Starter (Python)
 
-Browser Use is an agent framework: you give it an LLM, a browser, and a natural-language `task`, and it runs a perception-plan-act loop until the task is done. It doesn't need selectors or scripted steps. The model reads the page, decides the next action, and executes it against the browser you give it. The browser in this recipe is a Steel session, so the agent runs on managed cloud Chrome with stealth, proxies, and a live viewer instead of local Chromium.
+Browser Use is an agent framework: you give it an LLM, a browser, and a natural-language `task`, and it runs a loop until the task is done. It doesn't need selectors or scripted steps. Since 1.0 the model writes short Python cells against the browser you give it (helpers plus raw CDP) instead of picking one action per step. The browser in this recipe is a Steel session, so the agent runs on managed cloud Chrome with stealth, proxies, and a live viewer instead of local Chromium.
 
 ```python
 session = client.sessions.create()
@@ -10,13 +10,13 @@ model = ChatOpenAI(model="gpt-5", api_key=OPENAI_API_KEY)
 agent = Agent(
     task=TASK,
     llm=model,
-    browser_session=BrowserSession(cdp_url=cdp_url),
+    browser=Browser(cdp_url=cdp_url),
 )
 
 result = await agent.run()
 ```
 
-`BrowserSession(cdp_url=...)` is the entire integration. Browser Use attaches to whatever Chrome is speaking the Chrome DevTools Protocol at that URL. No launcher, no `playwright.chromium.launch()`, no local browser binary.
+`Browser(cdp_url=...)` is the entire integration. Browser Use attaches to whatever Chrome is speaking the Chrome DevTools Protocol at that URL. No launcher, no `playwright.chromium.launch()`, no local browser binary.
 
 ## Run it
 

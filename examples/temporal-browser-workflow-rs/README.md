@@ -1,12 +1,12 @@
 # Temporal Browser Workflow (Rust)
 
-This recipe uses Temporal's prerelease Rust SDK (`temporalio-sdk` 0.4). `BrowserWorkflow` is declared with `#[workflow]` and keeps only deterministic control flow. `SteelActivities::capture_page` is declared with `#[activities]`, and that is where Steel, HTTP downloads, timestamps, and filesystem writes happen.
+This recipe uses Temporal's Rust SDK (`temporalio-sdk` 1.4). `BrowserWorkflow` is declared with `#[workflow]` and keeps only deterministic control flow. `SteelActivities::capture_page` is declared with `#[activities]`, and that is where Steel, HTTP downloads, timestamps, and filesystem writes happen.
 
 The Rust SDK makes the workflow/activity boundary explicit:
 
 ```rust
 let page = ctx
-    .start_activity(
+    .execute_activity(
         SteelActivities::capture_page,
         CapturePageInput { url, link_limit, full_page_screenshot },
         activity_options.clone(),
@@ -14,7 +14,7 @@ let page = ctx
     .await?;
 ```
 
-The binary has two modes because the prerelease Rust worker is not `Send`; run the worker and starter as separate commands.
+The binary has two modes: run the worker and starter as separate commands.
 
 ## Run it
 
@@ -63,8 +63,8 @@ Your output varies. Structure looks like this:
 - **Keep the worker running.** `cargo run -- worker` already polls indefinitely. Put it under your process manager for a long-lived deployment.
 - **Tune retries.** Edit the `RetryPolicy` in `BrowserWorkflow::run`.
 - **Capture more artifacts.** Add PDF generation or object storage writes inside `capture_page_impl`.
-- **Watch SDK churn.** The Rust SDK is prerelease, so pin the `temporalio-*` crate versions before deploying.
+- **Watch SDK churn.** The `temporalio-*` crates move together, so pin them to the same version before deploying.
 
 ## Related
 
-[temporal-browser-workflow-ts](../temporal-browser-workflow-ts), [temporal-browser-workflow-py](../temporal-browser-workflow-py), and [temporal-browser-workflow-go](../temporal-browser-workflow-go) cover the same workflow in stable SDKs. See the [Temporal Rust SDK crate](https://crates.io/crates/temporalio-sdk) and [Steel scrape recipe](../scrape-rs).
+[temporal-browser-workflow-ts](../temporal-browser-workflow-ts), [temporal-browser-workflow-py](../temporal-browser-workflow-py), and [temporal-browser-workflow-go](../temporal-browser-workflow-go) cover the same workflow in the other SDKs. See the [Temporal Rust SDK crate](https://crates.io/crates/temporalio-sdk) and [Steel scrape recipe](../scrape-rs).

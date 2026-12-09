@@ -5,7 +5,7 @@ description = "Steel + Playwright (Python): capture an auth context and restore 
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "playwright>=1.48.0",
-    "python-dotenv>=1.0.0",
-    "steel-sdk>=0.17.0",
+    "playwright>=1.65.0",
+    "python-dotenv>=1.2.0",
+    "steel-sdk>=0.24.0",
 ]

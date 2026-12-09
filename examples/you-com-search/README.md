@@ -64,16 +64,18 @@ The result is a graceful fall-through. Cheap question (a fact you can cite from 
 
 ## The agent loop
 
-`create_tool_calling_agent` builds a tool-calling prompt from the schemas LangChain extracts from each `@tool`'s signature and docstring. `AgentExecutor` runs the loop: model picks tools, executes them, feeds results back, stops when the model emits a text-only response.
+`create_agent` builds a tool-calling agent from the schemas LangChain extracts from each `@tool`'s signature and docstring, and runs the loop: model picks tools, executes them, feeds results back, stops when the model emits a text-only response.
 
 ```python
-agent = create_tool_calling_agent(model, tools, prompt)
-executor = AgentExecutor(agent=agent, tools=tools, max_iterations=10, verbose=False)
+agent = create_agent(model, tools, system_prompt=SYSTEM)
 
-result = await executor.ainvoke({"input": question})
+result = await agent.ainvoke(
+    {"messages": [{"role": "user", "content": question}]},
+    {"recursion_limit": 20},
+)
 ```
 
-`max_iterations=10` is a safety net for runaway loops. `verbose=False` keeps the output clean; the per-tool latency lines from each tool give enough trace to follow the flow. For a richer trace, flip `verbose=True` or set `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env`.
+`recursion_limit=20` is a safety net for runaway loops (each model turn and each tool round counts as a step). The per-tool latency lines from each tool give enough trace to follow the flow. For a richer trace, set `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env`.
 
 ## Run it
 
@@ -112,7 +114,7 @@ If the agent answers from search and contents alone, the `open_session`, `naviga
 
 - **Swap the cheap tool.** Replace `youcom_search` with the Research API (`https://api.you.com/v1/research`) when you want a multi-step reasoned answer instead of raw results. The agent gets fewer URLs but better-synthesized inputs.
 - **Add more browser actions.** `click_text` is the minimum interactive primitive. Add `fill(selector, text)`, `press(key)`, `wait_for_selector`, or `scroll` when the agent needs to operate forms or trigger lazy-loaded content.
-- **Tighten the routing.** The `verbose=False` agent re-derives the routing each turn. For repeatable production flows, replace the agent with an explicit two-step pipeline: always run `youcom_search`, always run `youcom_contents` on the top hit, only call browser tools if a heuristic flag (response too short, contains "Please enable JavaScript", etc.) trips.
+- **Tighten the routing.** The agent re-derives the routing each turn. For repeatable production flows, replace the agent with an explicit two-step pipeline: always run `youcom_search`, always run `youcom_contents` on the top hit, only call browser tools if a heuristic flag (response too short, contains "Please enable JavaScript", etc.) trips.
 - **Trace with LangSmith.** Set `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` in `.env`. No code changes; every tool call shows up at [smith.langchain.com](https://smith.langchain.com).
 - **Swap the model.** `ChatOpenAI(model="gpt-5-mini")` works without touching the tools. The system prompt is generic.
 - **Self-host.** Both Steel (open-source browser infra) and the cookbook are deployable; the You.com APIs are remote. For a fully self-hostable variant, replace `youcom_contents` with a local extractor (Trafilatura, Readability) and a search frontend like SearXNG, and keep Steel for the browser tier.

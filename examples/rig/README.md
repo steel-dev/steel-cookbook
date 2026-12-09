@@ -1,6 +1,6 @@
 # Steel + rig agent (Rust)
 
-[rig](https://docs.rs/rig-core) is a Rust framework for LLM applications: you define tools as trait impls, hand them to an `Agent`, and call `prompt`, which loops the model over those tools until it produces an answer. This recipe gives the agent two tools backed by a real Chrome running in the cloud through Steel, driven over CDP with [chromiumoxide](https://docs.rs/chromiumoxide). The model navigates and reads the live DOM itself instead of receiving pre-scraped text, so it can follow links and work on pages that only exist after JavaScript runs.
+[rig](https://docs.rs/rig-core) is a Rust framework for LLM applications: you define tools as trait impls, hand them to an `AgentBuilder` from `rig-agent`, and call `prompt`, which loops the model over those tools until it produces an answer. This recipe gives the agent two tools backed by a real Chrome running in the cloud through Steel, driven over CDP with [chromiumoxide](https://docs.rs/chromiumoxide). The model navigates and reads the live DOM itself instead of receiving pre-scraped text, so it can follow links and work on pages that only exist after JavaScript runs.
 
 Each tool is a struct that owns a `chromiumoxide::Page` and implements rig's `Tool` trait:
 
@@ -13,11 +13,11 @@ impl Tool for Navigate {
     type Args = NavigateArgs;     // { url: String }, Deserialize
     type Output = NavigateOutput; // { url, title }, Serialize
 
-    async fn definition(&self, _prompt: String) -> ToolDefinition {
-        ToolDefinition { name: Self::NAME.to_string(), description: "...", parameters: json!({ ... }) }
-    }
+    fn description(&self) -> String { "...".to_string() }
 
-    async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+    fn parameters(&self) -> serde_json::Value { json!({ ... }) }
+
+    async fn call(&self, _ctx: &mut ToolContext, args: Self::Args) -> Result<Self::Output, Self::Error> {
         self.page.goto(args.url).await.map_err(|e| ToolError(e.to_string()))?;
         self.page.wait_for_navigation().await.map_err(|e| ToolError(e.to_string()))?;
         // ... return the resolved url and page title
@@ -25,20 +25,21 @@ impl Tool for Navigate {
 }
 ```
 
-`definition` is the JSON Schema Claude sees; `call` is what runs when the model picks the tool. rig deserializes `Args` from the model's arguments and serializes `Output` back into the transcript, so those two types are the whole contract. `ExtractText` is the second tool: it runs `document.body.innerText` and a `querySelectorAll('a[href]')` snippet through `page.evaluate(...).into_value()`, returning capped body text plus up to 50 links so the model reads real anchors instead of guessing selectors.
+`description` and `parameters` are what Claude sees (the JSON Schema lives in `parameters`); `call` is what runs when the model picks the tool. rig deserializes `Args` from the model's arguments and serializes `Output` back into the transcript, so those two types are the whole contract. `ExtractText` is the second tool: it runs `document.body.innerText` and a `querySelectorAll('a[href]')` snippet through `page.evaluate(...).into_value()`, returning capped body text plus up to 50 links so the model reads real anchors instead of guessing selectors.
 
 Wiring the agent is one builder chain:
 
 ```rust
-let agent = anthropic::Client::new(&anthropic_api_key)?
-    .agent("claude-sonnet-4-6")
+let model = Anthropic::new(anthropic_api_key).completion("claude-sonnet-5-5");
+let agent = AgentBuilder::new(model)
     .preamble(SYSTEM_PROMPT)
     .max_tokens(2048)
     .tool(Navigate { page: page.clone() })
     .tool(ExtractText { page })
     .build();
 
-let answer = agent.prompt(TASK).max_turns(8).await?;
+let response = agent.prompt(TASK).max_turns(8).await?;
+Ok(response.output())
 ```
 
 Both tools hold the same page. `page.clone()` is a cheap handle to the one open tab, so `navigate` and `extract_text` act on the same browser rather than spawning new ones. `prompt(...).max_turns(8)` is what makes this an agent and not a single call: rig feeds each tool result back to the model and re-prompts up to eight times, so Claude navigates, reads, then answers inside one `await`. The `8` is also the safety cap that stops a confused model from looping forever.
@@ -82,7 +83,7 @@ A run costs a few cents of browser time plus the Anthropic tokens for up to eigh
 - **Swap the task.** Change `TASK` and the preamble in `main.rs`. The tools stay the same; the agent re-plans against the new goal.
 - **Add a tool.** A `click` tool (`page.find_element(...).click()`) or a `screenshot` tool (`page.screenshot(...)`) drops in as another `impl Tool` and one more `.tool(...)` call. The model picks per turn.
 - **Tune the reach.** Raise `max_turns` to let it crawl deeper, or lower the link cap and `max_chars` in `extract_text` to spend fewer tokens per read.
-- **Change the model.** Any Anthropic model id works in `.agent(...)`. rig also ships OpenAI, Gemini, and other providers; swap the `anthropic::Client` for one of those and the tools are unaffected.
+- **Change the model.** Any Anthropic model id works in `.completion(...)`. rig also ships OpenAI, Gemini, and other providers; swap the `Anthropic` client for one of those and the tools are unaffected.
 
 ## Related
 

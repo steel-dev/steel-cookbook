@@ -11,7 +11,8 @@
     "strict": true,
     "skipLibCheck": true,
     "allowJs": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "types": ["node"]
   },
   "include": ["./**/*"],
   "exclude": ["./_generated"]

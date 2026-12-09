@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	"github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -26,7 +27,7 @@ import (
 	"google.golang.org/genai"
 )
 
-const modelName = "gemini-2.5-flash"
+const modelName = "gemini-3.8-flash"
 
 const (
 	appName = "steel-adk-go"
@@ -114,10 +115,9 @@ func main() {
 		fmt.Printf("Session released. Replay: %s\n", steelSession.SessionViewerURL)
 	}()
 
-	// chromedp attaches to the exact websocket URL Steel returns. NoModifyURL
-	// stops chromedp rewriting it, which would drop the apiKey query param.
+	// chromedp attaches to the exact websocket URL Steel returns, apiKey included.
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", steelSession.WebsocketURL, steelKey)
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 	tab, cancelTab := chromedp.NewContext(allocCtx)
 	defer cancelTab()
@@ -136,13 +136,16 @@ func main() {
 		Name:        "navigate",
 		Description: "Open a URL in the live browser tab and wait for it to load. Returns the resolved title and URL.",
 	}, func(tc agent.ToolContext, in navigateInput) (navigateOutput, error) {
-		var title, url string
 		start := time.Now()
-		if err := chromedp.Run(b.tab,
-			chromedp.Navigate(in.URL),
-			chromedp.Title(&title),
-			chromedp.Location(&url),
-		); err != nil {
+		if err := chromedp.Do(b.tab, chromedp.Navigate(in.URL)); err != nil {
+			return navigateOutput{}, err
+		}
+		title, err := chromedp.Run(b.tab, chromedp.Title())
+		if err != nil {
+			return navigateOutput{}, err
+		}
+		url, err := chromedp.Run(b.tab, chromedp.Location())
+		if err != nil {
 			return navigateOutput{}, err
 		}
 		fmt.Printf("    navigate: %dms\n", time.Since(start).Milliseconds())
@@ -179,9 +182,9 @@ func main() {
   });
 })()`, string(fields), in.RowSelector, in.Limit)
 
-		var rows []map[string]string
 		start := time.Now()
-		if err := chromedp.Run(b.tab, chromedp.Evaluate(js, &rows)); err != nil {
+		rows, err := chromedp.Run(b.tab, chromedp.Evaluate[[]map[string]string](js))
+		if err != nil {
 			return extractOutput{}, err
 		}
 		fmt.Printf("    extract: %dms (%d rows)\n", time.Since(start).Milliseconds(), len(rows))

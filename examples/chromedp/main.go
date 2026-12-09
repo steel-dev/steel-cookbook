@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -75,7 +76,7 @@ func run(apiKey string) error {
 
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", sess.WebsocketURL, apiKey)
 
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
@@ -85,16 +86,20 @@ func run(apiKey string) error {
 	defer cancelRun()
 
 	fmt.Println("Navigating to Hacker News...")
-	var raw string
-	var screenshot []byte
-	err = chromedp.Run(runCtx,
+	err = chromedp.Do(runCtx,
 		chromedp.Navigate("https://news.ycombinator.com"),
-		chromedp.WaitVisible("tr.athing", chromedp.ByQuery),
-		chromedp.Evaluate(extractTopStories, &raw),
-		chromedp.FullScreenshot(&screenshot, 90),
+		chromedp.WaitVisible(chromedp.CSS("tr.athing")),
 	)
 	if err != nil {
 		return fmt.Errorf("run tasks: %w", err)
+	}
+	raw, err := chromedp.Run(runCtx, chromedp.Evaluate[string](extractTopStories))
+	if err != nil {
+		return fmt.Errorf("extract stories: %w", err)
+	}
+	screenshot, err := chromedp.Run(runCtx, chromedp.FullScreenshot(90))
+	if err != nil {
+		return fmt.Errorf("screenshot: %w", err)
 	}
 
 	var stories []story

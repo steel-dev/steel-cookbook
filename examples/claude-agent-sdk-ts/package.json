@@ -16,11 +16,11 @@
   "author": "Steel Dev",
   "license": "MIT",
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.2.123",
-    "dotenv": "^16.4.7",
-    "playwright": "^1.50.0",
-    "steel-sdk": "^0.21.0",
-    "zod": "^4.0.0"
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "dotenv": "^18.0.10",
+    "playwright": "^1.65.2",
+    "steel-sdk": "^0.24.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

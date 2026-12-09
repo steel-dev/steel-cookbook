@@ -14,25 +14,26 @@ uploaded, err := client.Sessions.Files.Upload(ctx, sess.ID, steel.SessionFileUpl
 
 ## Wiring a remote file into a DOM input
 
-chromedp's `chromedp.SetUploadFiles` resolves paths on the machine running chromedp, which is your laptop. The file we want lives on the Steel VM, so we drop to raw CDP from `github.com/chromedp/cdproto/dom` instead. `DOM.setFileInputFiles` runs browser-side, so `uploaded.Path` resolves against the session VM, exactly where `Upload` wrote the bytes. `setRemoteFileInput` wraps the three CDP calls in a `chromedp.ActionFunc` so it slots into a normal `chromedp.Run` task list:
+chromedp's `chromedp.SetUploadFiles` resolves paths on the machine running chromedp, which is your laptop. The file we want lives on the Steel VM, so we drop to raw CDP from `github.com/chromedp/cdproto/dom` instead. `DOM.setFileInputFiles` runs browser-side, so `uploaded.Path` resolves against the session VM, exactly where `Upload` wrote the bytes. `setRemoteFileInput` wraps the three `cdp.Call` invocations in a `chromedp.Func` so it slots into a normal `chromedp.Do` step list:
 
 ```go
-func setRemoteFileInput(selector, remotePath string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		root, err := dom.GetDocument().Do(ctx)
+func setRemoteFileInput(selector, remotePath string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+		doc, err := cdp.Call(ctx, t, dom.GetDocument, dom.GetDocumentParams{})
 		if err != nil {
 			return err
 		}
-		nodeID, err := dom.QuerySelector(root.NodeID, selector).Do(ctx)
+		found, err := cdp.Call(ctx, t, dom.QuerySelector, dom.QuerySelectorParams{NodeID: doc.Root.NodeID, Selector: selector})
 		if err != nil {
 			return err
 		}
-		return dom.SetFileInputFiles([]string{remotePath}).WithNodeID(nodeID).Do(ctx)
+		_, err = cdp.Call(ctx, t, dom.SetFileInputFiles, dom.SetFileInputFilesParams{Files: []string{remotePath}, NodeID: found.NodeID})
+		return err
 	})
 }
 ```
 
-After that it is ordinary chromedp: `WaitVisible("svg.main-svg")`, then `FullScreenshot` to `stock.png` on your local disk.
+After that it is ordinary chromedp: `waitForChart("svg.main-svg")` polls until the chart renders, then `FullScreenshot` writes `stock.png` to your local disk.
 
 ## Run it
 
