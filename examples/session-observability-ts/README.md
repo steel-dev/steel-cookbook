@@ -2,7 +2,7 @@
 
 A Steel session keeps a record of itself after you release it. `sessions.logs()` returns the browser's event log (navigations, requests, console output, and so on) and `sessions.events()` returns the rrweb recording, the DOM snapshots and mutations that replay the page as it looked. This recipe runs a two-step Playwright job on Hacker News, releases the session, then prints the first 20 log lines and writes the recording to `events.json`.
 
-The job itself is plain Playwright over CDP. `runJob` opens the front page, clicks "new", and releases in a `finally` block. Everything interesting happens after release, when the browser is gone and only the record remains.
+The job itself is plain Playwright over CDP. The session is created with `headless: true`. Headful sessions are recorded as video instead, and `events()` comes back empty for them. `runJob` uses the context's existing page (or opens one if there is none), opens the front page, clicks "new", and releases in a `finally` block. Everything interesting happens after release, when the browser is gone and only the record remains.
 
 ## Logs
 
@@ -48,19 +48,20 @@ Your output varies. Structure looks like this:
 ```text
 Steel session observability (TypeScript)
 ============================================================
-Session 5d7a...c2
-Live view: https://app.steel.dev/sessions/5d7a...c2
-Visited: New Links | Hacker News
+Session 4d12cf4a-bc48-80ee-9bed-d51be9234dc7
+Live view: https://app.steel.dev/sessions/4d12cf4a-bc48-80ee-9bed-d51be9234dc7
+Visited: Hacker News
 Session released
 
-Browser logs: 214 total, showing 20
-  2026-12-09T10:12:03.114Z  Request            GET https://news.ycombinator.com/
+Browser logs: 4 total, showing 4
+  2026-12-09T08:31:41.656Z  Navigation         {"pageId":"FAE3C96EB2A194547A7895FEF32523AE","navigation":{"url":"about:blank"},
+  2026-12-09T08:31:43.840Z  Navigation         {"pageId":"13E515708B2D8261E4C076CB2DD4BFCF","navigation":{"url":"https://news.y
   ...
 
-Saved 412 rrweb events to events.json
+Saved 2 rrweb events to events.json
 ```
 
-A run takes about 20 seconds including the recording poll, and costs a fraction of a cent of browser time.
+The log holds navigations, not every request, so a short job yields only a handful of entries. The 2 rrweb events are a meta event and a full DOM snapshot. A run takes about 20 seconds, and costs a fraction of a cent of browser time.
 
 ## Make it yours
 

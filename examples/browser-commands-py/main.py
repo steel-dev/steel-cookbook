@@ -42,7 +42,7 @@ def main():
     try:
         response = run(
             session.id,
-            {"command": "navigate", "url": TARGET_URL},
+            {"command": "tab", "action": "new", "url": TARGET_URL},
             {"command": "snapshot", "interactive": True},
         )
         snapshot = response.results[-1].snapshot or ""

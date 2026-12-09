@@ -4,7 +4,9 @@
 
 ```python
 session = steel.sessions.create()
-os.environ["BROWSER_CDP_URL"] = f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
+os.environ["BROWSER_CDP_URL"] = (
+    f"wss://connect.steel.dev/?apiKey={STEEL_API_KEY}&sessionId={session.id}"
+)
 
 agent = AIAgent(
     provider="anthropic",
@@ -17,7 +19,7 @@ agent = AIAgent(
 print(agent.chat(TASK))
 ```
 
-Hermes reads `BROWSER_CDP_URL` each time a browser tool runs, so setting it after import is fine. `enabled_toolsets=["browser"]` keeps the agent from reaching for terminal or file tools on a task that only needs the web.
+Note the `/` before `?`. agent-browser rejects `session.websocket_url` as-is (`wss://connect.steel.dev?sessionId=...`) with `CDP WebSocket connect failed: HTTP error: 400 Bad Request`, so the recipe builds the URL with an explicit path. Hermes reads `BROWSER_CDP_URL` each time a browser tool runs, so setting it after import is fine. `enabled_toolsets=["browser"]` keeps the agent from reaching for terminal or file tools on a task that only needs the web.
 
 ## Run it
 
@@ -37,14 +39,16 @@ uv run main.py
 
 Keys from [app.steel.dev](https://app.steel.dev/settings/api-keys) and [console.anthropic.com](https://console.anthropic.com/). Skip `agent-browser install`; there is no local Chromium to download.
 
-A run takes ~6-12 tool calls and under a minute. Your output varies. Structure looks like this:
+A run takes about a minute. Your output varies. Structure looks like this:
 
 ```text
-Session: https://app.steel.dev/sessions/ab12cd34…
-1. owner/repo (1,204 stars today): …
-2. …
-3. …
-Session released. Replay: https://app.steel.dev/sessions/ab12cd34…
+Session: https://app.steel.dev/sessions/4d12cfd3-1698-80de-b750-e6acfd913e48
+Top 3 repositories on GitHub Trending (today), in the order the page lists them:
+
+1. **ChromeDevTools/chrome-devtools-mcp** has 62,468 stars (398 today). It is "Chrome DevTools for coding agents."
+2. **helm/helm** has 30,801 stars (23 today). It is "The Kubernetes Package Manager."
+3. **RinDig/icm-architect** has 10,291 stars (1,709 today). ...
+Session released. Replay: https://app.steel.dev/sessions/4d12cfd3-1698-80de-b750-e6acfd913e48
 ```
 
 ## Using the Hermes CLI instead

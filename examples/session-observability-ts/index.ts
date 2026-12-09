@@ -17,7 +17,7 @@ const client = new Steel({ steelAPIKey: STEEL_API_KEY });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function runJob(): Promise<string> {
-  const session = await client.sessions.create();
+  const session = await client.sessions.create({ headless: true });
   console.log(`Session ${session.id}`);
   console.log(`Live view: ${session.sessionViewerUrl}`);
 
@@ -25,7 +25,8 @@ async function runJob(): Promise<string> {
     `${session.websocketUrl}&apiKey=${STEEL_API_KEY}`
   );
   try {
-    const page = browser.contexts()[0].pages()[0];
+    const context = browser.contexts()[0];
+    const page = context.pages()[0] ?? (await context.newPage());
     await page.goto("https://news.ycombinator.com");
     await page.click("a:has-text('new')");
     await page.waitForLoadState("domcontentloaded");

@@ -23,14 +23,15 @@ client = Steel(steel_api_key=STEEL_API_KEY)
 
 
 def run_job() -> str:
-    session = client.sessions.create()
+    session = client.sessions.create(headless=True)
     print(f"Session {session.id} (watch live: {session.session_viewer_url})")
     try:
         with sync_playwright() as p:
             browser = p.chromium.connect_over_cdp(
                 f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
             )
-            page = browser.contexts[0].pages[0]
+            context = browser.contexts[0]
+            page = context.pages[0] if context.pages else context.new_page()
             page.goto("https://example.com")
             page.click("a")
             page.wait_for_load_state("domcontentloaded")

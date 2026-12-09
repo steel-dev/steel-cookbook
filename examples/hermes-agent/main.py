@@ -33,7 +33,9 @@ def main() -> None:
     session = steel.sessions.create()
     print(f"Session: {session.session_viewer_url}")
 
-    os.environ["BROWSER_CDP_URL"] = f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
+    os.environ["BROWSER_CDP_URL"] = (
+        f"wss://connect.steel.dev/?apiKey={STEEL_API_KEY}&sessionId={session.id}"
+    )
 
     try:
         agent = AIAgent(

@@ -27,17 +27,27 @@ Get a key at [app.steel.dev/settings/api-keys](https://app.steel.dev/settings/ap
 Your output varies. Structure looks like this:
 
 ```text
-Session: https://app.steel.dev/sessions/ab12cd34…
+Session: https://app.steel.dev/sessions/4d12cf61-0d00-80d4-8999-28622fd1f929
 agent-browser attached to Steel
 Title: Hacker News
 
 Interactive snapshot (first 30 lines):
-- link "Hacker News" [ref=e1]
-- link "new" [ref=e2]
-…
+- link "Hacker News" [ref=e163]
+- link "new" [ref=e164]
+- link "past" [ref=e165]
+...
+- cell "Anneal – Formal verification for Rust programs in Lean 4 (github.com/google)" [ref=e12]
+  - link "Anneal – Formal verification for Rust programs in Lean 4" [ref=e172]
+  - link "github.com/google" [ref=e173]
+- cell "250 points by droidjj 4 hours ago | 84 comments" [ref=e14]
+...
 
 Top stories:
-["Show HN: …","…","…","…","…"]
+1. Anneal – Formal verification for Rust programs in Lean 4
+2. Nano Banana 3
+3. The Intel 8087 chip: logarithm algorithms
+4. Kodak Revives Microfilm for Long-Term Records Preservation
+5. Un cri de Cœur chiffré: restricting LLM usage for cryptography research is bad
 Session released
 ```
 

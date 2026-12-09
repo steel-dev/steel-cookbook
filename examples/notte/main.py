@@ -15,14 +15,13 @@ load_dotenv()
 
 STEEL_API_KEY = os.getenv("STEEL_API_KEY") or "your-steel-api-key-here"
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY") or "your-anthropic-api-key-here"
-MODEL = os.getenv("NOTTE_LLM_MODEL") or "claude-haiku-5-5"
+MODEL = os.getenv("NOTTE_LLM_MODEL") or "claude-haiku-4-5"
 
-START_URL = os.getenv("START_URL") or "https://en.wikipedia.org"
+START_URL = os.getenv("START_URL") or "https://news.ycombinator.com"
 STEPS = [
-    'type "machine learning" in the search box',
-    "submit the search",
+    'click the "past" link in the top bar',
 ]
-EXTRACT = "Summarize the article: its title and the first two sentences of the intro."
+EXTRACT = "List the titles of the top 3 stories on the page."
 
 os.environ.setdefault("NOTTE_ACT_DECIDER", "llm")
 os.environ.setdefault("NOTTE_LLM_BASE_URL", "https://api.anthropic.com/v1")
@@ -32,9 +31,8 @@ os.environ.setdefault("NOTTE_LLM_MODEL", MODEL)
 import notte
 
 
-class Article(BaseModel):
-    title: str
-    summary: str
+class TopStories(BaseModel):
+    titles: list[str]
 
 
 def main():
@@ -63,7 +61,7 @@ def main():
     start_time = time.time()
 
     try:
-        with notte.Session(cdp_url=cdp_url) as page:
+        with notte.Session(cdp_url=cdp_url, headless=True) as page:
             page.execute(type="goto", url=START_URL)
             print(f"Opened {START_URL}")
 
@@ -71,14 +69,14 @@ def main():
                 result = page.act(step)
                 print(f"[{result.status}] {step} -> {result.message or result.operation}")
 
-            article = page.scrape(instructions=EXTRACT, response_format=Article)
+            top = page.scrape(instructions=EXTRACT, response_format=TopStories, only_main_content=True)
 
         print("\n" + "=" * 60)
         print("TASK EXECUTION COMPLETED")
         print("=" * 60)
         print(f"Duration: {time.time() - start_time:.1f} seconds")
-        print(f"Title: {article.title}")
-        print(f"Summary:\n{article.summary}")
+        for i, title in enumerate(top.titles, 1):
+            print(f"{i}. {title}")
         print("=" * 60)
     finally:
         print("Releasing Steel session...")

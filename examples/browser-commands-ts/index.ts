@@ -32,7 +32,7 @@ async function main() {
   try {
     const opened = await client.sessions.commands(session.id, {
       commands: [
-        { command: "navigate", url: "https://httpbin.org/forms/post" },
+        { command: "tab", action: "new", url: "https://httpbin.org/forms/post" },
         { command: "snapshot", interactive: true },
       ],
     });
@@ -71,7 +71,7 @@ async function main() {
     const body = submitted.results.find((r) => r.command === "get");
     if (body?.command === "get" && body.ok) {
       console.log("\n--- httpbin echoed back ---");
-      console.log(String(body.value).slice(0, 600));
+      console.log(JSON.parse(String(body.value)).form);
     }
   } finally {
     await client.sessions.release(session.id);

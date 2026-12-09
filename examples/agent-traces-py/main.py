@@ -3,7 +3,6 @@ Pull the agent trace for a Steel session and group it by event type.
 https://github.com/steel-dev/steel-cookbook/tree/main/examples/agent-traces-py
 """
 
-import json
 import os
 import sys
 import time
@@ -29,14 +28,17 @@ def make_some_history() -> str:
         response = client.sessions.commands(
             session.id,
             commands=[
-                {"command": "navigate", "url": "https://example.com"},
-                {"command": "click", "target": {"role": "link"}},
+                {"command": "tab", "action": "new", "url": "https://httpbin.org/forms/post"},
+                {"command": "fill", "target": {"label": "Telephone"}, "value": "555-0100"},
+                {"command": "click", "target": {"label": "Small"}},
+                {"command": "click", "target": {"label": "Onion"}},
+                {"command": "click", "target": {"label": "Mushroom"}},
+                {"command": "click", "target": {"role": "button", "name": "Submit order"}},
                 {"command": "wait", "load": "load"},
-                {"command": "back"},
-                {"command": "scroll", "direction": "down", "amount": 400},
             ],
         )
         print(f"Ran {response.ran} commands, state {response.state}")
+        time.sleep(3)
     finally:
         client.sessions.release(session.id)
     return session.id
@@ -71,14 +73,18 @@ def main():
         time.sleep(2)
         events = read_trace(session_id)
 
-    kinds = Counter(str(e.get("type") or e.get("eventType") or "event") for e in events)
+    kinds = Counter(str(e.get("type", "event")) for e in events)
     print(f"\n{len(events)} events for {session_id}")
     for kind, count in kinds.most_common():
         print(f"  {kind:<14} {count}")
 
     print("\n--- Timeline ---")
     for event in events:
-        print(json.dumps(event, default=str)[:200])
+        target = event.get("target") or {}
+        detail = (event.get("navigation") or {}).get("url") or (
+            f'{target.get("role") or target.get("tagName")} "{target.get("accessibleName", "")}"'
+        )
+        print(f'{event.get("timestamp", "")[11:23]} {event.get("type", "event"):<9} {detail}')
 
 
 if __name__ == "__main__":

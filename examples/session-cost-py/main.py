@@ -24,11 +24,13 @@ client = Steel(steel_api_key=STEEL_API_KEY)
 def wait_for_cost(session_id: str, attempts: int = 10):
     for attempt in range(1, attempts + 1):
         try:
-            return client.sessions.cost(session_id)
+            cost = client.sessions.cost(session_id)
+            if cost.usage.browser.value > 0 or attempt == attempts:
+                return cost
         except APIStatusError:
             if attempt == attempts:
                 raise
-            time.sleep(2)
+        time.sleep(2)
 
 
 def run_job() -> str:

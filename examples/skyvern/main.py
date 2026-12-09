@@ -19,10 +19,9 @@ STEEL_API_KEY = os.getenv("STEEL_API_KEY") or "your-steel-api-key-here"
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY") or "your-anthropic-api-key-here"
 
 TASK = os.getenv("TASK") or (
-    "Find the top 3 stories on the front page. For each, return the title, "
-    "the points, and the link."
+    "Go to https://news.ycombinator.com, click the 'past' link in the top bar, "
+    "and return the top 3 stories with their title, points, and link."
 )
-START_URL = os.getenv("START_URL") or "https://news.ycombinator.com"
 
 SCHEMA = {
     "type": "object",
@@ -65,16 +64,12 @@ async def main() -> None:
     print(f"Session: {session.session_viewer_url}")
 
     try:
-        browser = await skyvern.connect_to_browser_over_cdp(
-            f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
-        )
-        page = await browser.get_working_page()
-
-        run = await page.agent.run_task(
-            TASK,
-            url=START_URL,
+        run = await skyvern.run_task(
+            prompt=TASK,
+            browser_address=f"{session.websocket_url}&apiKey={STEEL_API_KEY}",
             data_extraction_schema=SCHEMA,
             max_steps=10,
+            wait_for_completion=True,
         )
         print(f"\nStatus: {run.status}")
         print(json.dumps(run.output, indent=2, default=str))

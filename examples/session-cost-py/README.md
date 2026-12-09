@@ -33,7 +33,7 @@ Grouping by release is the useful part. When a new version of your automation sh
 
 ## Cost is final only after release
 
-`cost()` is for released sessions. That's why `run_job` releases in a `finally` block. There can be a short delay between release and a final cost, so `wait_for_cost` retries every 2 seconds, up to 10 times.
+`cost()` is for released sessions. That's why `run_job` releases in a `finally` block. Right after release, `cost()` can return `0` with `0` browser seconds while the number is being finalized. `wait_for_cost` retries every 2 seconds, up to 10 times, until browser usage is non-zero.
 
 ## Run it
 
@@ -50,18 +50,17 @@ Your output varies. Structure looks like this:
 ```text
 Steel session cost (Python)
 ============================================================
-Session 8a02...41 started for cus_demo_001
-Metadata: {'customer_id': 'cus_demo_001', 'release': '2026.12.09', 'status': 'done'}
-Released
-This run: $0.003172 (9 second browser, 0 captcha solves, 0 proxy bytes)
+Session 4d12cf1a-20b0-80c8-8a52-7851478567e3 started for cus_demo_001
+Metadata: {'status': 'done', 'release': '2026.12.09', 'customer_id': 'cus_demo_001'}
+Session released
+This run: $0.000194 (7.0 second browser, 0 captcha solves, 0 proxy bytes)
 
 Invoice lines for cus_demo_001, grouped by release:
-  2026.12.08       $0.006240
-  2026.12.09       $0.003172
-  total            $0.009412
+  2026.12.09       $0.000555
+  total            $0.000555
 ```
 
-Each run keeps a session open for about 5 seconds, which costs well under a cent.
+Each run keeps a session open for about 5 seconds, which costs about $0.0002.
 
 ## Make it yours
 

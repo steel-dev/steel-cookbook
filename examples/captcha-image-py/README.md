@@ -10,28 +10,31 @@ result = client.sessions.captchas.solve_image(
     session.id,
     image_x_path=IMAGE_XPATH,
     input_x_path=INPUT_XPATH,
+    url=page.url,
 )
-after = field.input_value()
+after = before
+for _ in range(30):
+    page.wait_for_timeout(2000)
+    after = field.input_value()
+    if after != before:
+        break
 ```
 
-Note the parameter names: `image_x_path` and `input_x_path`, with the extra underscore. The result only carries `success` and an optional `message`. To know what was typed, you read the field. Comparing `before` and `after` is the real check. `success=True` with an unchanged field means the XPaths pointed somewhere unexpected, and the script says so.
+Note the parameter names: `image_x_path` and `input_x_path`, with the extra underscore. The result only carries `success` and an optional `message`, and it returns as soon as the request is queued. The answer arrives a few seconds later, so the script polls the field every 2 seconds for up to 60 seconds. Comparing `before` and `after` is the real check. `success=True` with an unchanged field means the XPaths pointed somewhere unexpected, and the script says so.
 
 ## Why the session flags
 
 ```python
-session = client.sessions.create(
-    solve_captcha=True,
-    stealth_config={"auto_captcha_solving": False},
-)
+session = client.sessions.create(solve_captcha=True)
 ```
 
-`solve_captcha=True` enables solving for the session. `auto_captcha_solving: False` keeps it manual, so nothing happens until you call a solve method. Manual mode suits image captchas: the image loads late on most pages, and you want to solve after it appears, not before.
+`solve_captcha=True` enables solving for the session. Leave `auto_captcha_solving` at its default. With it set to `False`, the solve task is created but stays at `detected` and the field never fills. The image still loads late on most pages, so you want to solve after it appears, not before.
 
 The script waits for both elements with Playwright locators built from the same XPath strings (`page.locator(f"xpath={IMAGE_XPATH}")`). If the page changes, both the wait and the solve fail together, which is easier to debug than a solve that runs against nothing.
 
 ## When the XPaths miss
 
-If `image.wait_for()` times out, the defaults no longer match the demo page. Open the live viewer URL the script prints, inspect the image and the input, and set `IMAGE_XPATH` and `INPUT_XPATH` in `.env`. You can test an XPath in Chrome DevTools with `$x("//img[...]")` before running again.
+The defaults target the demo's `<img>` with a class containing `captchaImage` and `<input id="simple-captcha-field">`. Matching `alt` containing "captcha" picks the 2Captcha logo instead. If `image.wait_for()` times out, the defaults no longer match the demo page. Open the live viewer URL the script prints, inspect the image and the input, and set `IMAGE_XPATH` and `INPUT_XPATH` in `.env`. You can test an XPath in Chrome DevTools with `$x("//img[...]")` before running again.
 
 ## Run it
 
@@ -48,10 +51,10 @@ Your output varies. Structure looks like this:
 ```text
 Steel image captcha (Python)
 ============================================================
-Session 71fd...b8
-Watch it: https://app.steel.dev/sessions/71fd...b8
+Session 4d12cf6a-4f80-80e2-83d8-5083fda399f9
+Watch it: https://app.steel.dev/sessions/4d12cf6a-4f80-80e2-83d8-5083fda399f9
 Solver says success=True
-Field before: ''  after: 'W9H5K'
+Field before: ''  after: 'w9h5k'
 Released
 ```
 

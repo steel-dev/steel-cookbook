@@ -19,11 +19,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function fetchCost(sessionId: string) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await client.sessions.cost(sessionId);
+      const cost = await client.sessions.cost(sessionId);
+      if (cost.usage.browser.value > 0 || attempt >= 10) return cost;
     } catch (error) {
       if (attempt >= 10) throw error;
-      await sleep(2000);
     }
+    await sleep(2000);
   }
 }
 

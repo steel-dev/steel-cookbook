@@ -21,17 +21,24 @@ const TASK =
 
 const BIN = path.join(__dirname, "node_modules", ".bin", "openclaw");
 
-function runOpenClaw(env: NodeJS.ProcessEnv): Promise<void> {
+function runOpenClaw(env: NodeJS.ProcessEnv): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       BIN,
-      ["agent", "--agent", "main", "--local", "--message", TASK],
-      { env, stdio: "inherit" },
+      ["agent", "--agent", "main", "--local", "--json", "--message", TASK],
+      { env, stdio: ["ignore", "pipe", "inherit"] },
     );
+    let stdout = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      try {
+        const result = JSON.parse(stdout);
+        child.kill("SIGKILL");
+        resolve(result.payloads.map((p: { text: string }) => p.text).join("\n"));
+      } catch {}
+    });
     child.on("error", reject);
-    child.on("exit", (code) =>
-      code === 0 ? resolve() : reject(new Error(`openclaw exited with ${code}`)),
-    );
+    child.on("exit", (code) => reject(new Error(`openclaw exited with ${code}`)));
   });
 }
 
@@ -73,12 +80,13 @@ async function main() {
   );
 
   try {
-    await runOpenClaw({
+    const reply = await runOpenClaw({
       ...process.env,
       ANTHROPIC_API_KEY,
       OPENCLAW_STATE_DIR: stateDir,
       OPENCLAW_CONFIG_PATH: configPath,
     });
+    console.log(`\n${reply}`);
   } finally {
     rmSync(stateDir, { recursive: true, force: true });
     await client.sessions.release(session.id);

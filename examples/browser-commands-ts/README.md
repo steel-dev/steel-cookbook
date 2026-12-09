@@ -1,6 +1,6 @@
 # Browser Commands (TypeScript)
 
-`client.sessions.commands()` drives a Steel session over plain HTTP. You send a list of commands (`navigate`, `snapshot`, `fill`, `click`, `get`, and about 25 others), Steel runs them in order inside the session's browser, and you get one result per command back. There is no Playwright install, no CDP socket, and no browser library in your `package.json`: just `steel-sdk`.
+`client.sessions.commands()` drives a Steel session over plain HTTP. You send a list of commands (`tab`, `snapshot`, `fill`, `click`, `get`, and about 25 others), Steel runs them in order inside the session's browser, and you get one result per command back. There is no Playwright install, no CDP socket, and no browser library in your `package.json`: just `steel-sdk`.
 
 ```typescript
 const submitted = await client.sessions.commands(session.id, {
@@ -13,7 +13,7 @@ const submitted = await client.sessions.commands(session.id, {
 });
 ```
 
-This recipe fills the pizza order form at `httpbin.org/forms/post`, submits it, and prints the text httpbin echoes back.
+This recipe fills the pizza order form at `httpbin.org/forms/post`, submits it, and prints the form fields httpbin echoes back.
 
 ## Targets
 
@@ -23,13 +23,13 @@ Every command that acts on an element takes a `target`, and the type allows thre
 - **A CSS selector** as a plain string, like `"body"` in the `get` call above.
 - **A locator object** with fields like `role`, `name`, `label`, `text`, `placeholder`, or `testid`. The recipe uses `{ label: "Customer name" }` and `{ role: "button", name: "Submit order" }`, which match how a person would describe the element and survive class-name churn.
 
-The first call in `main` runs `navigate` and then `snapshot` with `interactive: true`, which returns the accessibility tree trimmed to lines that carry refs. That printout is the view a model would get if you wired this into an agent loop.
+A fresh session has no open tab, so `navigate` would fail with `tab_not_found`. The first call in `main` runs `{ command: "tab", action: "new", url }` and then `snapshot` with `interactive: true`, which returns the accessibility tree trimmed to lines that carry refs. That printout is the view a model would get if you wired this into an agent loop.
 
 ## Reading results
 
 `commands()` stops at the first failing command, and commands that already ran are not undone. So the response tells you two things: `state` (`completed`, `failed`, `timeout`, ...) for the batch, and `results`, one entry per command that started. Each result has `ok`, and on failure an `error` with a `code` such as `stale_ref` or `not_actionable`.
 
-`results` is a discriminated union on `command`, so checking `r.command === "get"` narrows the type and gives you `value` without a cast. The recipe uses that to pull the snapshot string and the echoed body out of the array.
+`results` is a discriminated union on `command`, so checking `r.command === "get"` narrows the type and gives you `value` without a cast. The recipe uses that to pull the snapshot string and the echoed body out of the array. httpbin returns JSON, so the recipe parses it and prints the `form` field.
 
 ## Run it
 
@@ -50,7 +50,16 @@ Steel Browser Commands (TypeScript)
 Session: https://app.steel.dev/sessions/...
 
 --- Interactive snapshot ---
+- textbox "Customer name:" [ref=e2]
+- textbox "Telephone:" [ref=e3]
+- textbox "E-mail address:" [ref=e4]
+- radio "Small" [checked=false, ref=e5]
+- radio "Medium" [checked=false, ref=e6]
+- radio "Large" [checked=false, ref=e7]
+- checkbox "Bacon" [checked=false, ref=e8]
 ...
+- textbox "Delivery instructions:" [ref=e13]
+- button "Submit order" [ref=e1]
 
 State: completed, ran 6 commands
   fill     ok
@@ -62,10 +71,15 @@ State: completed, ran 6 commands
 
 --- httpbin echoed back ---
 {
-  "args": {},
-  "form": {
-    "custname": "Ada Lovelace",
-    ...
+  comments: '',
+  custemail: '',
+  custname: 'Ada Lovelace',
+  custtel: '555-0100',
+  delivery: '',
+  size: 'medium'
+}
+
+Session released
 ```
 
 A run takes ~10 seconds of session time. The `finally` block calls `sessions.release()` so the browser stops billing even when a command throws.

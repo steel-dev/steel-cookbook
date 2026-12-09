@@ -12,9 +12,9 @@ dotenv.config();
 const STEEL_API_KEY = process.env.STEEL_API_KEY || "your-steel-api-key-here";
 const CAPTCHA_URL = process.env.CAPTCHA_URL || "https://2captcha.com/demo/normal";
 const IMAGE_XPATH =
-  process.env.IMAGE_XPATH ||
-  "//img[contains(translate(@alt, 'CAPTCHA', 'captcha'), 'captcha')]";
-const INPUT_XPATH = process.env.INPUT_XPATH || "//form//input[@type='text']";
+  process.env.IMAGE_XPATH || "//img[contains(@class, 'captchaImage')]";
+const INPUT_XPATH =
+  process.env.INPUT_XPATH || "//input[@id='simple-captcha-field']";
 
 const client = new Steel({ steelAPIKey: STEEL_API_KEY });
 
@@ -28,10 +28,7 @@ async function main() {
     throw new Error("Set STEEL_API_KEY");
   }
 
-  const session = await client.sessions.create({
-    solveCaptcha: true,
-    stealthConfig: { autoCaptchaSolving: false },
-  });
+  const session = await client.sessions.create({ solveCaptcha: true });
   console.log(`Session ${session.id}`);
   console.log(`Live view: ${session.sessionViewerUrl}`);
 
@@ -40,7 +37,8 @@ async function main() {
   );
 
   try {
-    const page = browser.contexts()[0].pages()[0];
+    const context = browser.contexts()[0];
+    const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(CAPTCHA_URL);
     await page.locator(`xpath=${IMAGE_XPATH}`).waitFor();
     await page.locator(`xpath=${INPUT_XPATH}`).waitFor();
@@ -53,10 +51,20 @@ async function main() {
     });
     console.log(`solveImage: success=${result.success} ${result.message ?? ""}`);
 
-    const typed = await page.locator(`xpath=${INPUT_XPATH}`).inputValue();
+    const input = page.locator(`xpath=${INPUT_XPATH}`);
+    let typed = "";
+    for (let i = 0; i < 30 && !typed; i++) {
+      await page.waitForTimeout(2000);
+      typed = await input.inputValue();
+    }
+    if (!typed) {
+      const status = await client.sessions.captchas.status(session.id);
+      console.log("No answer typed after 60s. Status:", JSON.stringify(status));
+      return;
+    }
     console.log(`Input now holds: "${typed}"`);
 
-    await page.locator("form button[type='submit']").first().click();
+    await page.locator("button[data-action='demo_action']").click();
     await page.waitForTimeout(2000);
     await page.screenshot({ path: "result.png" });
     console.log("Saved result.png after submitting");

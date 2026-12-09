@@ -17,6 +17,10 @@ response = run(
 )
 ```
 
+## Opening a tab
+
+A fresh session has no open tab, so a bare `navigate` fails with `tab_not_found`. The first batch starts with `{"command": "tab", "action": "new", "url": TARGET_URL}`, which opens the tab and loads the page in one step. After that, `navigate` works on the open tab.
+
 ## Refs
 
 A ref (like `e7`) is a short handle Steel gives every element you can act on. You get refs two ways. `snapshot` returns the page's accessibility tree as text with a ref on each actionable line, which is the format to paste into an LLM prompt. `find` takes a locator such as `{"role": "link"}` and returns structured `matches`, each with `ref`, `role`, and `name`. The recipe prints the snapshot so you can see it, then uses `find` to pick a link, so it never parses the snapshot text itself.
@@ -47,9 +51,9 @@ Steel Browser Commands (Python)
 Session: https://app.steel.dev/sessions/...
 
 --- Snapshot ---
-...
+- link "Learn more" [ref=e1]
 
-Found 1 links. First: 'Learn more' (e5)
+Found 1 links. First: 'Learn more' (e1)
 Landed on: Example Domains
 URL: https://www.iana.org/help/example-domains
 Effect: applied

@@ -55,7 +55,8 @@ async function main() {
       "JSON.stringify([...document.querySelectorAll('.titleline > a')].slice(0, 5).map(a => a.textContent))",
     );
     console.log("\nTop stories:");
-    console.log(titles);
+    const list: string[] = JSON.parse(JSON.parse(titles));
+    list.forEach((t, i) => console.log(`${i + 1}. ${t}`));
   } finally {
     await ab(name, "close").catch(() => {});
     await client.sessions.release(session.id);

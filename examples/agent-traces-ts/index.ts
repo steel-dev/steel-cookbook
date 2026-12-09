@@ -14,14 +14,23 @@ const client = new Steel({
   steelAPIKey: STEEL_API_KEY,
 });
 
-type TraceEvent = { [key: string]: unknown };
+type TraceEvent = {
+  type?: string;
+  timestamp?: string;
+  target?: { role?: string; accessibleName?: string; tagName?: string };
+  navigation?: { url?: string };
+  [key: string]: unknown;
+};
 
 function describe(event: TraceEvent): string {
-  const kind = event.type ?? event.eventType ?? "event";
-  const rest = Object.fromEntries(
-    Object.entries(event).filter(([key]) => key !== "type" && key !== "eventType")
-  );
-  return `${String(kind).padEnd(12)} ${JSON.stringify(rest).slice(0, 160)}`;
+  const time = event.timestamp?.slice(11, 23) ?? "";
+  const kind = String(event.type ?? "event").padEnd(9);
+  if (event.navigation?.url) return `${time} ${kind} ${event.navigation.url}`;
+  const target = event.target;
+  const what = target
+    ? `${target.role ?? target.tagName} "${target.accessibleName ?? ""}"`
+    : JSON.stringify(event).slice(0, 120);
+  return `${time} ${kind} ${what}`;
 }
 
 async function fetchTrace(sessionId: string): Promise<TraceEvent[]> {
@@ -57,7 +66,7 @@ async function main() {
   try {
     const run = await client.sessions.commands(session.id, {
       commands: [
-        { command: "navigate", url: "https://httpbin.org/forms/post" },
+        { command: "tab", action: "new", url: "https://httpbin.org/forms/post" },
         {
           command: "fill",
           target: { label: "Customer name" },
@@ -70,14 +79,15 @@ async function main() {
       ],
     });
     console.log(`\nTask ${run.state}: ${run.ran} commands ran`);
+    await new Promise((r) => setTimeout(r, 3000));
   } finally {
     await client.sessions.release(session.id);
     console.log("Session released");
   }
 
   let events: TraceEvent[] = [];
-  for (let attempt = 0; attempt < 5 && events.length === 0; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+  for (let attempt = 0; attempt < 10 && events.length === 0; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 3000));
     events = await fetchTrace(session.id);
   }
 

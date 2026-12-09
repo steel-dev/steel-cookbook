@@ -14,8 +14,8 @@ load_dotenv()
 
 STEEL_API_KEY = os.getenv("STEEL_API_KEY") or "your-steel-api-key-here"
 CAPTCHA_URL = os.getenv("CAPTCHA_URL") or "https://2captcha.com/demo/normal"
-IMAGE_XPATH = os.getenv("IMAGE_XPATH") or "//img[contains(translate(@alt, 'CAPTCHA', 'captcha'), 'captcha')]"
-INPUT_XPATH = os.getenv("INPUT_XPATH") or "//form//input[@type='text']"
+IMAGE_XPATH = os.getenv("IMAGE_XPATH") or "//img[contains(@class, 'captchaImage')]"
+INPUT_XPATH = os.getenv("INPUT_XPATH") or "//input[@id='simple-captcha-field']"
 
 client = Steel(steel_api_key=STEEL_API_KEY)
 
@@ -29,10 +29,7 @@ def main():
         print("   Get your API key at: https://app.steel.dev/settings/api-keys")
         sys.exit(1)
 
-    session = client.sessions.create(
-        solve_captcha=True,
-        stealth_config={"auto_captcha_solving": False},
-    )
+    session = client.sessions.create(solve_captcha=True)
     print(f"Session {session.id}")
     print(f"Watch it: {session.session_viewer_url}")
 
@@ -41,7 +38,8 @@ def main():
             browser = p.chromium.connect_over_cdp(
                 f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
             )
-            page = browser.contexts[0].pages[0]
+            context = browser.contexts[0]
+            page = context.pages[0] if context.pages else context.new_page()
             page.goto(CAPTCHA_URL)
             image = page.locator(f"xpath={IMAGE_XPATH}")
             field = page.locator(f"xpath={INPUT_XPATH}")
@@ -53,8 +51,14 @@ def main():
                 session.id,
                 image_x_path=IMAGE_XPATH,
                 input_x_path=INPUT_XPATH,
+                url=page.url,
             )
-            after = field.input_value()
+            after = before
+            for _ in range(30):
+                page.wait_for_timeout(2000)
+                after = field.input_value()
+                if after != before:
+                    break
 
             print(f"Solver says success={result.success}")
             print(f"Field before: {before!r}  after: {after!r}")

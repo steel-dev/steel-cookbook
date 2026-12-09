@@ -16,13 +16,13 @@ The `customer_id` goes on at creation, so the session is attributable from its f
 
 ## Cost after release
 
-`sessions.cost()` only answers for a released session. The cost is finalized when browser time stops, so `runJob` calls `release()` in a `finally` block and only then asks for the number. Finalization is not always instant, which is why `fetchCost` retries up to 10 times, 2 seconds apart, before giving up.
+`sessions.cost()` only answers for a released session. The cost is finalized when browser time stops, so `runJob` calls `release()` in a `finally` block and only then asks for the number. Finalization is not instant. Right after release, `cost()` can answer with `totalCost: 0` and `0` browser seconds, so `fetchCost` retries every 2 seconds, up to 10 times, until browser usage is non-zero.
 
 The response is precise to the micro-dollar:
 
 ```typescript
-cost.totalCost;               // 0.003172
-cost.usage.browser;           // { unit: "second", value: 9 }
+cost.totalCost;               // 0.000194
+cost.usage.browser;           // { unit: "second", value: 7 }
 cost.usage.captcha.solves;    // 0
 cost.usage.proxy.bytes;       // 0
 ```
@@ -61,16 +61,16 @@ Your output varies. Structure looks like this:
 ```text
 Steel session cost (TypeScript)
 ============================================================
-Session 3f1c...e9 created for cus_demo_001
-Metadata now: { customer_id: 'cus_demo_001', release: '2026.12.09', status: 'done' }
+Session 4d12cf24-d3d0-80e0-9e2f-1471be4147c1 created for cus_demo_001
+Metadata now: { status: 'done', release: '2026.12.09', customer_id: 'cus_demo_001' }
 Session released
-Cost: $0.003172 (browser 9 second, captcha solves 0, proxy 0 bytes)
+Cost: $0.000194 (browser 7 second, captcha solves 0, proxy 0 bytes)
 
 Totalling released sessions for cus_demo_001...
-cus_demo_001: 3 sessions, $0.009410
+cus_demo_001: 2 sessions, $0.000361
 ```
 
-The session idles for about 5 seconds, so one run costs a fraction of a cent.
+The session idles for about 5 seconds, so one run costs about $0.0002.
 
 ## Make it yours
 

@@ -1,6 +1,6 @@
 # Session Observability (Python)
 
-When an automation misbehaves in production, the browser is already gone. Steel keeps two records of it you can pull after release: the browser event log from `sessions.logs()`, and the rrweb DOM recording from `sessions.events()`. This script runs a one-click job on example.com, then audits it. It counts every log entry by type and saves the recording to `recording.json`.
+When an automation misbehaves in production, the browser is already gone. Steel keeps two records of it you can pull after release: the browser event log from `sessions.logs()`, and the rrweb DOM recording from `sessions.events()`. This script runs a one-click job on example.com in a `headless=True` session, then audits it. Headless matters: headful sessions are recorded as video, and `events()` returns an empty list for them. It counts every log entry by type and saves the recording to `recording.json`.
 
 ## Reading all the logs
 
@@ -44,17 +44,14 @@ Your output varies. Structure looks like this:
 ```text
 Steel session observability (Python)
 ============================================================
-Session 9b1e...07 (watch live: https://app.steel.dev/sessions/9b1e...07)
+Session 4d12cf6e-9270-80d4-9faf-6806b104724f (watch live: https://app.steel.dev/sessions/4d12cf6e-9270-80d4-9faf-6806b104724f)
 Landed on https://www.iana.org/help/example-domains
 Released
 
 Log events by type:
-     88  Request
-     61  Response
-      4  Navigation
-      ...
+      3  Navigation
 
-Wrote 236 rrweb events to recording.json
+Wrote 2 rrweb events to recording.json
 ```
 
 The whole thing takes 15 to 30 seconds and costs a fraction of a cent.
