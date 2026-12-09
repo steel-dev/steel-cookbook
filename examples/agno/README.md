@@ -8,7 +8,7 @@ This recipe wraps a Steel browser in a `SteelTools` toolkit, hands it to an Agen
 tools = SteelTools(api_key=STEEL_API_KEY)
 agent = Agent(
     name="Web Scraper",
-    model=OpenAIChat(id="gpt-5-nano", api_key=OPENAI_API_KEY),
+    model=OpenAIChat(id="gpt-6-luna", api_key=OPENAI_API_KEY),
     tools=[tools],
     instructions=[
         "Extract content clearly and format nicely",
@@ -59,7 +59,7 @@ The `finally` block in `main()` calls `tools.close_session()`, which releases th
 - **Change the task.** Set `TASK` in `.env` or edit the default in `main.py`.
 - **Add tools.** Append any method to the `tools` list in `SteelTools.__init__`: `click_selector(selector)`, `fill_form(field, value)`, `wait_for_text(text)`. Typed signature plus docstring, Agno handles the rest.
 - **Turn on stealth.** Pass flags to `self.client.sessions.create()` inside `_ensure_session`: `use_proxy=True`, `solve_captcha=True`, `session_timeout=600000`.
-- **Swap the model.** `OpenAIChat(id="gpt-5-nano", ...)` is cheap and fast. Agno also ships `agno.models.anthropic.Claude` and others; the toolkit stays the same.
+- **Swap the model.** `OpenAIChat(id="gpt-6-luna", ...)` is cheap and fast. Agno also ships `agno.models.anthropic.Claude` and others; the toolkit stays the same.
 
 ## Related
 

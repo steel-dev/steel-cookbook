@@ -45,7 +45,7 @@ const hnNetwork = createNetwork({
   name: "hacker-news-network",
   agents: [hnAgent],
   maxIter: 2,
-  defaultModel: openai({ model: "gpt-5-nano" }),
+  defaultModel: openai({ model: "gpt-6-luna" }),
 });
 
 const run = await hnNetwork.run(
@@ -97,7 +97,7 @@ A run lands in the ~20-40 second range.
 
 - **Add tools.** Drop another `createTool` (a form filler, a screenshot-and-describe, a per-site scraper) into `hnAgent.tools`.
 - **Add agents.** Split the work: one agent browses, another summarizes, a third writes to a database. Put them in the same network and let Agent Kit route based on each agent's `description`.
-- **Swap the model.** `gpt-5-nano` is cheap and fast; `gpt-5` handles longer reasoning chains. Agent Kit also ships Anthropic and Gemini adapters.
+- **Swap the model.** `gpt-6-luna` is cheap and fast; `gpt-6.2-sol` handles longer reasoning chains. Agent Kit also ships Anthropic and Gemini adapters.
 - **Reuse sessions.** The current handler creates and releases per call. For a chain of tool calls hitting the same site, hoist session creation out of the handler and pass the session ID through the network's shared state.
 
 ## Related

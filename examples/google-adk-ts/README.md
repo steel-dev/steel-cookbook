@@ -7,7 +7,7 @@ This recipe wires that tool layer to a Steel cloud browser. Three `FunctionTool`
 ```typescript
 const agent = new LlmAgent({
   name: "steel_research",
-  model: new Gemini({ model: "gemini-flash-latest", apiKey: GOOGLE_API_KEY }),
+  model: new Gemini({ model: "gemini-4-hydrogen", apiKey: GOOGLE_API_KEY }),
   instruction: "You operate a Steel cloud browser via tools. Workflow: navigate, snapshot, extract. ...",
   tools: [navigate, snapshot, extract],
 });
@@ -22,7 +22,7 @@ for await (const event of runner.runAsync({ userId, sessionId, newMessage })) {
 }
 ```
 
-The model is built as an explicit `Gemini` instance so the key comes from `GOOGLE_API_KEY`. ADK's bare-string model path (`model: "gemini-flash-latest"`) only resolves `GOOGLE_GENAI_API_KEY` or `GEMINI_API_KEY` from the environment, so passing `apiKey` directly keeps the one variable name consistent with the rest of the cookbook.
+The model is built as an explicit `Gemini` instance so the key comes from `GOOGLE_API_KEY`. ADK's bare-string model path (`model: "gemini-4-hydrogen"`) only resolves `GOOGLE_GENAI_API_KEY` or `GEMINI_API_KEY` from the environment, so passing `apiKey` directly keeps the one variable name consistent with the rest of the cookbook.
 
 ## Run it
 
@@ -86,7 +86,7 @@ This agent has no `outputSchema`. ADK disables tool calls when an output schema 
 
 ## Make it yours
 
-- **Swap the model.** Change the `model` string passed to `Gemini`. `"gemini-pro-latest"` and other Gemini IDs all work with the same `GOOGLE_API_KEY`.
+- **Swap the model.** Change the `model` string passed to `Gemini`. `"gemini-4-carbon"` and other Gemini IDs all work with the same `GOOGLE_API_KEY`.
 - **Swap the task.** Edit `TASK` and the JSON shape named in the agent's `instruction`. The three tools are task-agnostic; they describe a generic navigate-then-scrape flow.
 - **Add a tool.** A `click` tool wrapping `page.click`, or a `screenshot` tool returning a base64 PNG. Build it with `new FunctionTool({ name, description, parameters, execute })` and add it to the agent's `tools` array.
 - **Persist sessions.** Swap `InMemoryRunner` for a `Runner` with a `DatabaseSessionService` to keep conversation state across runs; the session ID is the thread key.
