@@ -13,7 +13,7 @@ const page = await client.sessions.agentTraces(sessionId, {
 
 ## What the recipe does
 
-`main` opens a session and runs a six-command batch through `sessions.commands()`: open a tab on `httpbin.org/forms/post` (a fresh session has no tab, so `navigate` alone fails), fill the name, pick a size and a topping, submit, wait for the load. It waits 3 seconds, releases the session, then calls `fetchTrace` and prints each event on one line.
+`main` opens a session and runs a six-command batch through `sessions.commands()`: navigate to `httpbin.org/forms/post`, fill the name, pick a size and a topping, submit, wait for the load. It releases the session, then calls `fetchTrace` and prints each event on one line.
 
 Any driver produces a trace. Playwright, Puppeteer, a Computer Use agent, or a person in the live view all work the same way, because Steel captures input in the browser rather than from the client. Commands are used here only because they keep the recipe to one dependency.
 
@@ -21,7 +21,7 @@ Any driver produces a trace. Playwright, Puppeteer, a Computer Use agent, or a p
 
 The response is `{ events, hasMore, total }`. `fetchTrace` pages with `limit` and `offset` until `hasMore` is false. A 6-command run fits in one page; a long agent session can produce hundreds of events.
 
-The trace is built from captured input, and the browser flushes it in the background. Release the session right after the last command and the trace can come back empty for good, which is why `main` waits 3 seconds before `release()`. Reading can also lag a moment, so `main` retries up to 10 times, 3 seconds apart, while the list is empty. Sessions that predate interaction capture always return an empty list, so the retry gives up rather than looping.
+The trace is built from captured input, and Steel flushes it when the session is released. Reading can still lag a moment, so `main` retries up to 10 times, 3 seconds apart, while the list is empty. Sessions that predate interaction capture always return an empty list, so the retry gives up rather than looping.
 
 ## Event shape
 

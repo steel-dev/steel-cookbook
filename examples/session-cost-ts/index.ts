@@ -19,12 +19,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function fetchCost(sessionId: string) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const cost = await client.sessions.cost(sessionId);
-      if (cost.usage.browser.value > 0 || attempt >= 10) return cost;
+      return await client.sessions.cost(sessionId);
     } catch (error) {
-      if (attempt >= 10) throw error;
+      const notFinalized = error instanceof Steel.APIError && error.status === 409;
+      if (!notFinalized || attempt >= 5) throw error;
+      await sleep(2000);
     }
-    await sleep(2000);
   }
 }
 

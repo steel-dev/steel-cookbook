@@ -130,6 +130,26 @@
   created: "2025-07-16"
   updated: "2026-04-24"
 
+- title: Drive a browser with Claude Browser Use
+  slug: claude-browser-use
+  path: examples/claude-browser-use-ts
+  description: Run Claude's browser toolset against a Steel session with a Playwright driver built on the Anthropic SDK.
+  authors: [junhsss]
+  language: TypeScript
+  topics: [Computer use, Agents, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
+- title: Drive a browser with Claude Browser Use
+  slug: claude-browser-use
+  path: examples/claude-browser-use-py
+  description: Run Claude's browser toolset against a Steel session with a Playwright driver built on the Anthropic SDK.
+  authors: [junhsss]
+  language: Python
+  topics: [Computer use, Agents, Playwright]
+  created: "2026-12-09"
+  updated: "2026-12-09"
+
 - title: Drive a mobile browser with Claude Computer Use
   slug: claude-computer-use-mobile
   path: examples/claude-computer-use-mobile

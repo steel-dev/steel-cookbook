@@ -31,22 +31,33 @@ Keys from [app.steel.dev](https://app.steel.dev/settings/api-keys) and [platform
 Your output varies. Structure looks like this:
 
 ```text
+Steel + Browser Use Assistant
+============================================================
+
 Starting Steel browser session...
+Steel browser session started!
+View live session at: https://app.steel.dev/sessions/ab12cd34...
 Steel Session created!
-View session at https://app.steel.dev/sessions/ab12cd34…
+View session at https://app.steel.dev/sessions/ab12cd34...
 
 Executing task: Go to Wikipedia and search for machine learning
 ============================================================
- INFO     [Agent] Step 1: navigate to https://www.wikipedia.org
- INFO     [Agent] Step 2: input "machine learning" into search box
- INFO     [Agent] Step 3: click search button
- INFO     [Agent] Step 4: done
+INFO     [browser_use.agent.loop] step 1: goto_url("https://www.wikipedia.org")
+INFO     [browser_use.agent.loop] step 2: # Find the search input and type in it
+INFO     [browser_use.agent.loop] step 3: goto_url("https://en.wikipedia.org/wiki/Machine_learning")
+INFO     [browser_use.agent.service] completed in 4 steps, 27s
+
 ============================================================
 TASK EXECUTION COMPLETED
-Duration: 38.2 seconds
-
+============================================================
+Duration: 38.8 seconds
+Task: Go to Wikipedia and search for machine learning
+Result:
+The Wikipedia article on Machine Learning has been successfully loaded. ...
+============================================================
 Releasing Steel session...
-Session completed. View replay at https://app.steel.dev/sessions/ab12cd34…
+Session completed. View replay at https://app.steel.dev/sessions/ab12cd34...
+Done!
 ```
 
 A run costs a few cents of Steel session time plus OpenAI tokens for each step the agent takes (screenshots go to the model on every iteration, so token usage scales with task length). The `finally` block that calls `client.sessions.release()` isn't optional. Steel bills per session-minute and skipping release keeps the browser running until the default 5-minute timeout.

@@ -90,8 +90,8 @@ Executing task: Go to amazon.com, search for 'iPhone 16 Pro Max'...
 ============================================================
 I'll start by taking a screenshot to see the current state.
 screenshot({})
-Taking screenshot with dimensions: 390x844
-left_click({"coordinate":[195,120]})
+Taking screenshot with dimensions: 508x1074
+left_click({"coordinate":[228,121]})
 type({"text":"iPhone 16 Pro Max"})
 ...
 TASK_COMPLETED: iPhone 16 Pro Max is $1,199 and in stock.

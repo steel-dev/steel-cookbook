@@ -311,7 +311,7 @@ async def main() -> None:
         print("=" * 60)
         print(f"Duration: {duration:.1f}s")
         if result:
-            print(f"Result:\n{result}")
+            print(f"Result:\n{result.final_result()}")
         print("=" * 60)
 
     except Exception as exc:

@@ -10,7 +10,7 @@ uploaded, err := client.Sessions.Files.Upload(ctx, sess.ID, steel.SessionFileUpl
 })
 ```
 
-`bytes.NewReader` wraps the raw `[]byte` you got from `os.ReadFile`. What comes back is a `*steel.File` whose `Path` is a handle inside the session VM (typically `stock.csv` at the sandbox root). That path is meaningless on your laptop, and your laptop's paths are meaningless inside the session. Keeping that distinction straight is the whole point.
+`bytes.NewReader` wraps the raw `[]byte` you got from `os.ReadFile`. What comes back is a `*steel.File` whose `Path` is a handle inside the session VM (something like `/files/1dee09b4-...`, a generated name under `/files`). That path is meaningless on your laptop, and your laptop's paths are meaningless inside the session. Keeping that distinction straight is the whole point.
 
 ## Wiring a remote file into a DOM input
 
@@ -52,7 +52,7 @@ Your output varies. Structure looks like this:
 Creating Steel session...
 Session created. Watch it live at https://app.steel.dev/sessions/ab12cd34...
 Uploading stock.csv to the session...
-Uploaded. Path inside the session VM: stock.csv
+Uploaded. Path inside the session VM: /files/1dee09b4-db85-4be8-98dd-7fe4b108cee8
 Loading csvplot.com and feeding it the uploaded file...
 Saved chart to stock.png
 Releasing session...
@@ -64,7 +64,7 @@ Releasing session...
 
 - **Upload from a URL.** `steel.FileParam` wraps bytes, but the underlying API also accepts a URL string for the file field. Pass `File: steel.Raw[io.Reader](url)` to fetch a report server-side and skip your machine entirely.
 - **Harvest generated files.** Swap the csvplot.com flow for a site that exports. After the download fires, call `client.Sessions.Files.List(ctx, sess.ID)` to discover the new path, then `client.Sessions.Files.Download(ctx, sess.ID, path)` to pull it back as an `*http.Response` whose `Body` streams the file.
-- **Target a nested path.** `SessionFileUploadParams` has an optional `Path` field. The default is the filename at the sandbox root; set `Path` with `steel.F` to nest the upload, for example under `inputs/`.
+- **Target a nested path.** `SessionFileUploadParams` has an optional `Path` field. The default is a generated name under `/files`; set `Path` with `steel.F` to nest the upload, for example under `inputs/`.
 
 ## Related
 

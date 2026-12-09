@@ -62,6 +62,7 @@ Vision-based AI models that can control browsers by analyzing screenshots and ex
 | Example Name | Languages |
 |--------------|-----------|
 | <a id="claude-computer-use">Claude Computer Use</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/claude-computer-use-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/claude-computer-use-py) [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/claude-computer-use-go) [<img src="https://skillicons.dev/icons?i=rust" width="24" height="24">](examples/claude-computer-use-rs) |
+| <a id="claude-browser-use">Claude Browser Use</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/claude-browser-use-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/claude-browser-use-py) |
 | <a id="claude-mobile">Claude Computer Use (Mobile)</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/claude-computer-use-mobile) |
 | <a id="openai-computer-use">OpenAI Computer Use</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/openai-computer-use-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/openai-computer-use-py) [<img src="https://skillicons.dev/icons?i=go" width="24" height="24">](examples/openai-computer-use-go) [<img src="https://skillicons.dev/icons?i=rust" width="24" height="24">](examples/openai-computer-use-rs) |
 | <a id="gemini-computer-use">Gemini Computer Use</a> | [<img src="https://skillicons.dev/icons?i=ts" width="24" height="24">](examples/gemini-computer-use-ts) [<img src="https://skillicons.dev/icons?i=python&theme=light" width="24" height="24">](examples/gemini-computer-use-py) |
@@ -128,6 +129,7 @@ Steel platform features that enhance your browser automation workflows with pers
 
 **AI Computer Use**
 - [Claude Computer Use](examples/claude-computer-use-ts) - Autonomous web interactions with Claude
+- [Claude Browser Use](examples/claude-browser-use-ts) - Claude's browser toolset on a Steel session
 - [Claude Computer Use (Mobile)](examples/claude-computer-use-mobile) - Claude for mobile viewports
 - [OpenAI Computer Use](examples/openai-computer-use-ts) - OpenAI vision-based browser control
 - [Gemini Computer Use](examples/gemini-computer-use-ts) - Google Gemini computer use model
@@ -172,6 +174,7 @@ Steel platform features that enhance your browser automation workflows with pers
 
 **AI Computer Use**
 - [Claude Computer Use](examples/claude-computer-use-py) - Autonomous browser control with Claude
+- [Claude Browser Use](examples/claude-browser-use-py) - Claude's browser toolset on a Steel session
 - [OpenAI Computer Use](examples/openai-computer-use-py) - OpenAI computer use agent
 - [Gemini Computer Use](examples/gemini-computer-use-py) - Google Gemini integration
 

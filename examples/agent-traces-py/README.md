@@ -20,12 +20,11 @@ def read_trace(session_id: str) -> list[dict]:
 
 Set `SESSION_ID` in `.env` to read the trace of a session you already ran: a Browser Use agent, a Playwright script, a person in the live view. The trace does not depend on how the browser was driven.
 
-Leave it empty and `make_some_history` creates a throwaway session and gives it something to record: open a tab on `httpbin.org/forms/post` (a fresh session has no tab, so `navigate` alone fails), fill the phone number, pick a size and two toppings, and submit. It uses `sessions.commands()` so the recipe needs nothing beyond `steel-sdk`. It waits 3 seconds and then releases the session before reading.
+Leave it empty and `make_some_history` creates a throwaway session and gives it something to record: navigate to `httpbin.org/forms/post`, fill the phone number, pick a size and two toppings, and submit. It uses `sessions.commands()` so the recipe needs nothing beyond `steel-sdk`. It releases the session before reading.
 
 ## Things to know
 
 - **Events are plain dicts.** The SDK types them as `Dict[str, object]` because the fields vary by event type. Every event has `type` and `timestamp`. Navigations add `navigation.url`; element events add `target` with `role`, `accessibleName`, `tagName`, `selector`, and `boundingBox`. The recipe groups on `type` and prints the URL or the target's role and name.
-- **Don't release too fast.** The browser flushes the trace in the background. Release right after the last command and the trace can stay empty for good, hence the 3-second pause in `make_some_history`.
 - **The trace can lag.** Right after a session ends the list may still be empty. `main` checks up to 5 times, 2 seconds apart.
 - **Old sessions return nothing.** Sessions from before interaction capture existed always come back empty, not as an error.
 

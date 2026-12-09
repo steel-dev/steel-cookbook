@@ -28,7 +28,7 @@ def make_some_history() -> str:
         response = client.sessions.commands(
             session.id,
             commands=[
-                {"command": "tab", "action": "new", "url": "https://httpbin.org/forms/post"},
+                {"command": "navigate", "url": "https://httpbin.org/forms/post"},
                 {"command": "fill", "target": {"label": "Telephone"}, "value": "555-0100"},
                 {"command": "click", "target": {"label": "Small"}},
                 {"command": "click", "target": {"label": "Onion"}},
@@ -38,7 +38,6 @@ def make_some_history() -> str:
             ],
         )
         print(f"Ran {response.ran} commands, state {response.state}")
-        time.sleep(3)
     finally:
         client.sessions.release(session.id)
     return session.id

@@ -176,7 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => raw,
     };
-    let (mut browser, mut handler) = Browser::connect(cdp_url).await?;
+    let (browser, mut handler) = Browser::connect(cdp_url).await?;
     let handler_task = tokio::spawn(async move { while handler.next().await.is_some() {} });
 
     let result = run(&browser, &anthropic_api_key).await;
@@ -185,7 +185,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = steel.sessions().release(&session.id).await {
         eprintln!("Error releasing session: {e}");
     }
-    let _ = browser.close().await;
     handler_task.abort();
 
     let answer = result?;

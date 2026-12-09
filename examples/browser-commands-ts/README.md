@@ -23,7 +23,7 @@ Every command that acts on an element takes a `target`, and the type allows thre
 - **A CSS selector** as a plain string, like `"body"` in the `get` call above.
 - **A locator object** with fields like `role`, `name`, `label`, `text`, `placeholder`, or `testid`. The recipe uses `{ label: "Customer name" }` and `{ role: "button", name: "Submit order" }`, which match how a person would describe the element and survive class-name churn.
 
-A fresh session has no open tab, so `navigate` would fail with `tab_not_found`. The first call in `main` runs `{ command: "tab", action: "new", url }` and then `snapshot` with `interactive: true`, which returns the accessibility tree trimmed to lines that carry refs. That printout is the view a model would get if you wired this into an agent loop.
+The first call in `main` runs `navigate` and then `snapshot` with `interactive: true`, which returns the accessibility tree trimmed to lines that carry refs. That printout is the view a model would get if you wired this into an agent loop.
 
 ## Reading results
 

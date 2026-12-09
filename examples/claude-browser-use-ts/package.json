@@ -1,0 +1,26 @@
+{
+  "name": "claude-browser-use-ts",
+  "version": "1.0.0",
+  "description": "Claude's browser toolset driving a Steel cloud browser through Playwright",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "start": "tsx index.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "dotenv": "^16.4.7",
+    "playwright": "^1.65.2",
+    "steel-sdk": "^0.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

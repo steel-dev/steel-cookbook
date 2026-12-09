@@ -33,7 +33,7 @@ Grouping by release is the useful part. When a new version of your automation sh
 
 ## Cost is final only after release
 
-`cost()` is for released sessions. That's why `run_job` releases in a `finally` block. Right after release, `cost()` can return `0` with `0` browser seconds while the number is being finalized. `wait_for_cost` retries every 2 seconds, up to 10 times, until browser usage is non-zero.
+`cost()` is for released sessions. That's why `run_job` releases in a `finally` block. Right after release, `cost()` answers HTTP 409 with code `cost_not_finalized` while the number is being finalized. The SDK retries that on its own (2 retries by default, honoring `retry-after`), and `wait_for_cost` catches any 409 that still gets through and tries again every 2 seconds, up to 5 times.
 
 ## Run it
 

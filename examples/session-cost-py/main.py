@@ -21,16 +21,14 @@ RELEASE = os.getenv("RELEASE") or "2026.12.09"
 client = Steel(steel_api_key=STEEL_API_KEY)
 
 
-def wait_for_cost(session_id: str, attempts: int = 10):
+def wait_for_cost(session_id: str, attempts: int = 5):
     for attempt in range(1, attempts + 1):
         try:
-            cost = client.sessions.cost(session_id)
-            if cost.usage.browser.value > 0 or attempt == attempts:
-                return cost
-        except APIStatusError:
-            if attempt == attempts:
+            return client.sessions.cost(session_id)
+        except APIStatusError as error:
+            if error.status_code != 409 or attempt == attempts:
                 raise
-        time.sleep(2)
+            time.sleep(2)
 
 
 def run_job() -> str:

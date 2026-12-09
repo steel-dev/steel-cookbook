@@ -51,7 +51,7 @@ let (mut browser, mut handler) = Browser::connect(cdp_url).await?;
 let handler_task = tokio::spawn(async move { while handler.next().await.is_some() {} });
 ```
 
-`Browser::connect` returns a `Browser` and a `handler` stream. The `Browser` only sends CDP commands; the `handler` is what pumps responses and events back off the WebSocket. If you never poll it, every `goto` and `evaluate` hangs forever with no error and no panic. Spawning a task that drives `handler` to exhaustion is mandatory, and it is the one thing people miss with chromiumoxide. On the way out, release the Steel session, call `browser.close()`, then `handler_task.abort()`, in that order.
+`Browser::connect` returns a `Browser` and a `handler` stream. The `Browser` only sends CDP commands; the `handler` is what pumps responses and events back off the WebSocket. If you never poll it, every `goto` and `evaluate` hangs forever with no error and no panic. Spawning a task that drives `handler` to exhaustion is mandatory, and it is the one thing people miss with chromiumoxide. On the way out, release the Steel session, then `handler_task.abort()`. Skip `browser.close()` after the release: the socket is already gone and the call waits forever.
 
 ## Run it
 

@@ -71,7 +71,7 @@ async def main():
             print(f"Duration: {duration} seconds")
             print(f"Task: {TASK}")
             if result:
-                print(f"Result:\n{result}")
+                print(f"Result:\n{result.final_result()}")
             print("=" * 60)
 
         except Exception as e:

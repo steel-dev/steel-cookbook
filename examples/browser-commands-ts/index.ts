@@ -32,7 +32,7 @@ async function main() {
   try {
     const opened = await client.sessions.commands(session.id, {
       commands: [
-        { command: "tab", action: "new", url: "https://httpbin.org/forms/post" },
+        { command: "navigate", url: "https://httpbin.org/forms/post" },
         { command: "snapshot", interactive: true },
       ],
     });

@@ -16,7 +16,7 @@ The `customer_id` goes on at creation, so the session is attributable from its f
 
 ## Cost after release
 
-`sessions.cost()` only answers for a released session. The cost is finalized when browser time stops, so `runJob` calls `release()` in a `finally` block and only then asks for the number. Finalization is not instant. Right after release, `cost()` can answer with `totalCost: 0` and `0` browser seconds, so `fetchCost` retries every 2 seconds, up to 10 times, until browser usage is non-zero.
+`sessions.cost()` only answers for a released session. The cost is finalized when browser time stops, so `runJob` calls `release()` in a `finally` block and only then asks for the number. Finalization is not instant. Right after release, `cost()` answers HTTP 409 with code `cost_not_finalized` and a `retry-after` of 2 seconds. The SDK retries that on its own (2 retries by default), and `fetchCost` catches any 409 that still gets through and tries again every 2 seconds, up to 5 times.
 
 The response is precise to the micro-dollar:
 

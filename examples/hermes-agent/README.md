@@ -4,9 +4,7 @@
 
 ```python
 session = steel.sessions.create()
-os.environ["BROWSER_CDP_URL"] = (
-    f"wss://connect.steel.dev/?apiKey={STEEL_API_KEY}&sessionId={session.id}"
-)
+os.environ["BROWSER_CDP_URL"] = f"{session.websocket_url}&apiKey={STEEL_API_KEY}"
 
 agent = AIAgent(
     provider="anthropic",
@@ -19,7 +17,7 @@ agent = AIAgent(
 print(agent.chat(TASK))
 ```
 
-Note the `/` before `?`. agent-browser rejects `session.websocket_url` as-is (`wss://connect.steel.dev?sessionId=...`) with `CDP WebSocket connect failed: HTTP error: 400 Bad Request`, so the recipe builds the URL with an explicit path. Hermes reads `BROWSER_CDP_URL` each time a browser tool runs, so setting it after import is fine. `enabled_toolsets=["browser"]` keeps the agent from reaching for terminal or file tools on a task that only needs the web.
+`session.websocket_url` already carries the session id, so the recipe only appends the API key. Hermes reads `BROWSER_CDP_URL` each time a browser tool runs, so setting it after import is fine. `enabled_toolsets=["browser"]` keeps the agent from reaching for terminal or file tools on a task that only needs the web.
 
 ## Run it
 

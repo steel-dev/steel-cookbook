@@ -66,7 +66,7 @@ async function main() {
   try {
     const run = await client.sessions.commands(session.id, {
       commands: [
-        { command: "tab", action: "new", url: "https://httpbin.org/forms/post" },
+        { command: "navigate", url: "https://httpbin.org/forms/post" },
         {
           command: "fill",
           target: { label: "Customer name" },
@@ -79,7 +79,6 @@ async function main() {
       ],
     });
     console.log(`\nTask ${run.state}: ${run.ran} commands ran`);
-    await new Promise((r) => setTimeout(r, 3000));
   } finally {
     await client.sessions.release(session.id);
     console.log("Session released");

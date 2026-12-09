@@ -261,7 +261,7 @@ func main() {
 	}) {
 		if err != nil {
 			fmt.Printf("\nAgent error: %v\n", err)
-			os.Exit(1)
+			return
 		}
 		if event.Content == nil {
 			continue
