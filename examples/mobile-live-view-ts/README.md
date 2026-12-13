@@ -1,8 +1,8 @@
 # Take over a Steel browser from a phone
 
-This small server starts a fullscreen Mobile Mode Steel session, gives a phone a raw WebRTC video stream, and routes its touch and keyboard actions through a server-side CDP connection. The new `POST /v1/sessions/{id}/live-stream` endpoint provides short-lived WHEP credentials to the page. The API key never leaves the server.
+This small server starts a fullscreen Mobile Mode Steel session, gives a phone a raw WebRTC video stream, and routes its touch and keyboard actions through a server-side CDP connection. `client.sessions.liveStream`, which calls `POST /v1/sessions/{id}/live-stream`, provides short-lived WHEP credentials to the page. The API key never leaves the server.
 
-`server.ts` creates the Mobile Mode session with `fullscreen: true`, attaches Playwright over CDP, enables touch emulation in `attachInputTarget`, and releases the session when the process exits. The `GET /stream` block calls the unreleased endpoint with `fetch`; replace it with `client.sessions.liveStream(session.id)` when that SDK method ships. `index.html` negotiates WHEP, renders the video, and sends normalized touch points, text, and keys to the server WebSocket.
+`server.ts` creates the Mobile Mode session with `fullscreen: true`, attaches Playwright over CDP, enables touch emulation in `attachInputTarget`, and releases the session when the process exits. The `GET /stream` block gets fresh credentials with `client.sessions.liveStream(session.id)`, which needs `steel-sdk` 0.25.0 or later. `index.html` negotiates WHEP, renders the video, and sends normalized touch points, text, and keys to the server WebSocket.
 
 ## Run it
 
@@ -13,9 +13,7 @@ npm install
 npm start
 ```
 
-Open the printed local URL on a computer, or make the development server reachable from your phone over HTTPS or the same LAN. A tunnel such as [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [ngrok](https://ngrok.com/) is useful outside your LAN. `getUserMedia` is not used, but mobile browsers can restrict features on insecure origins.
-
-The page-only stream for fullscreen Mobile Mode is new and may not have reached production yet. Until it has, set `STEEL_API_URL` to a staging API URL; `server.ts` uses it for the SDK and the live-stream request.
+Open the printed local URL on a phone, or make the development server reachable from your phone over HTTPS or the same LAN. The page sends touch events only, so on a computer, turn on touch emulation in your browser's device mode to tap the video. A tunnel such as [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [ngrok](https://ngrok.com/) is useful outside your LAN. `getUserMedia` is not used, but mobile browsers can restrict features on insecure origins.
 
 ## Coordinate mapping
 

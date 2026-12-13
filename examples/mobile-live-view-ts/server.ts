@@ -14,7 +14,6 @@ type InputMessage =
   | { type: "text"; text: string }
   | { type: "key"; key: "Enter" | "Backspace" };
 
-type StreamCredentials = { whepUrl: string; token: string; expiresAt: string };
 type LayoutMetrics = {
   cssVisualViewport?: { clientWidth: number; clientHeight: number };
   cssLayoutViewport?: { clientWidth: number; clientHeight: number };
@@ -92,15 +91,10 @@ async function dispatchInput(message: InputMessage) {
   });
 }
 
-async function createStreamCredentials(): Promise<StreamCredentials> {
+async function createStreamCredentials() {
   if (!session) throw new Error("Steel session is not ready");
-  // Replace this request with client.sessions.liveStream(session.id) when that SDK method is released.
-  const response = await fetch(`${apiUrl}/v1/sessions/${session.id}/live-stream`, {
-    method: "POST",
-    headers: { "steel-api-key": apiKey! },
-  });
-  if (!response.ok) throw new Error(`Live stream request failed with ${response.status}: ${await response.text()}`);
-  return await response.json() as StreamCredentials;
+  const { whepUrl, token, expiresAt } = await client.sessions.liveStream(session.id);
+  return { whepUrl, token, expiresAt };
 }
 
 async function start() {
