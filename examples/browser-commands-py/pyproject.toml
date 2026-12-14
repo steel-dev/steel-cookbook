@@ -1,0 +1,10 @@
+[project]
+name = "browser-commands-py"
+version = "0.1.0"
+description = "Steel browser commands (Python): snapshot, fill, click without Playwright"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-dotenv>=1.2.0",
+    "steel-sdk>=0.24.0",
+]

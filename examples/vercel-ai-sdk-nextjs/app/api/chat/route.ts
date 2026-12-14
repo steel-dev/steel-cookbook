@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   };
 
   const result = streamText({
-    model: anthropic("claude-haiku-4-5"),
+    model: anthropic("claude-haiku-5-5"),
     system: [
       "You operate Steel cloud browsers via tools.",
       "Per-session workflow: (1) openSession (returns a sessionId),",
@@ -220,7 +220,7 @@ export async function POST(req: Request) {
         },
       }),
 
-      // Demo of v6's needsApproval: destructive tools can require user
+      // Demo of v7's needsApproval: destructive tools can require user
       // confirmation before executing. The client must wire up approval UI
       // (not shown here) for this to actually run end-to-end.
       submitForm: tool({

@@ -1,6 +1,6 @@
 # OpenAI Computer Use (Python)
 
-OpenAI's Computer Use models expose one tool (`{"type": "computer"}`) and emit `computer_call` items containing an `action` the model wants performed on a screen. You execute the action, return a screenshot as a `computer_call_output`, and the next turn the model sees the result. The action vocabulary (`click`, `type`, `keypress`, `scroll`, `drag`, `wait`, `screenshot`) is fixed by OpenAI.
+OpenAI's Computer Use models expose one tool (`{"type": "computer"}`) and emit `computer_call` items containing an ordered `actions` array the model wants performed on a screen. You execute the actions in order, return a screenshot as a `computer_call_output`, and the next turn the model sees the result. The action vocabulary (`click`, `type`, `keypress`, `scroll`, `drag`, `wait`, `screenshot`) is fixed by OpenAI.
 
 This recipe uses OpenAI's **Responses API**, not Chat Completions. Responses keeps conversation state on OpenAI's side via `previous_response_id`, so each turn only sends the new tool outputs rather than the full screenshot history.
 
@@ -108,7 +108,7 @@ A run typically takes 60-180 seconds and 10-30 iterations. Screenshots are cache
 ## Make it yours
 
 - **Change the task.** Edit `TASK` in `.env` or pass it inline.
-- **Swap the model.** The default is `gpt-5.5`. Update `self.model` in `Agent.__init__`.
+- **Swap the model.** The default is `gpt-6.2-sol`. Update `self.model` in `Agent.__init__`.
 - **Tune the viewport.** `viewport_width` / `viewport_height` in `Agent.__init__` flow into `sessions.create(dimensions=...)`.
 - **Turn off auto-ack.** Flip `auto_acknowledge_safety = False` to make pending safety checks raise.
 - **Persist a login.** Pass `session_context` to `sessions.create`. See [credentials](../credentials-ts).

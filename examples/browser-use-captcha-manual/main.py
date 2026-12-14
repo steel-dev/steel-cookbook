@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Set
 
 from dotenv import load_dotenv
 from steel import Steel
-from browser_use import Agent, BrowserSession, Tools
+from browser_use import Agent, Browser, Tools
 from browser_use.llm import ChatOpenAI
 
 load_dotenv()
@@ -291,7 +291,7 @@ async def main() -> None:
         agent = Agent(
             task=TASK,
             llm=model,
-            browser_session=BrowserSession(cdp_url=cdp_url),
+            browser=Browser(cdp_url=cdp_url),
             tools=tools,
         )
 
@@ -311,7 +311,7 @@ async def main() -> None:
         print("=" * 60)
         print(f"Duration: {duration:.1f}s")
         if result:
-            print(f"Result:\n{result}")
+            print(f"Result:\n{result.final_result()}")
         print("=" * 60)
 
     except Exception as exc:

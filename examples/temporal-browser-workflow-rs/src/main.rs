@@ -7,9 +7,7 @@ use temporalio_client::{
     envconfig::LoadClientConfigProfileOptions, Client, ClientOptions, Connection,
     WorkflowGetResultOptions, WorkflowStartOptions,
 };
-use temporalio_common::telemetry::TelemetryOptions;
-use temporalio_sdk::{Worker, WorkerOptions};
-use temporalio_sdk_core::{CoreRuntime, RuntimeOptions};
+use temporalio_sdk::{Runtime, Worker, WorkerOptions};
 use workflows::{BrowserWorkflow, BrowserWorkflowInput, BrowserWorkflowResult, SteelActivities};
 
 const DEFAULT_TASK_QUEUE: &str = "steel-browser-workflows-rs";
@@ -31,16 +29,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn run_worker() -> Result<(), Box<dyn std::error::Error>> {
-    let runtime = CoreRuntime::new_assume_tokio(
-        RuntimeOptions::builder()
-            .telemetry_options(TelemetryOptions::builder().build())
-            .build()?,
-    )?;
+    let runtime = Runtime::from_current_tokio(Default::default())?;
     let client = temporal_client().await?;
     let task_queue = env_or("TEMPORAL_TASK_QUEUE", DEFAULT_TASK_QUEUE);
 
     let worker_options = WorkerOptions::new(task_queue.clone())
-        .register_workflow::<BrowserWorkflow>()
+        .register_workflow::<BrowserWorkflow>()?
         .register_activities(SteelActivities)
         .build();
     let mut worker = Worker::new(&runtime, client, worker_options)?;

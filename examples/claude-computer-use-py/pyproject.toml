@@ -5,7 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=0.96.0",
+    "anthropic>=2.18.0",
     "python-dotenv>=1.0.0",
-    "steel-sdk>=0.17.0",
+    "steel-sdk>=0.24.0",
 ]

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -65,14 +66,14 @@ func run(apiKey string) error {
 
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", sess.WebsocketURL, apiKey)
 
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
 	defer cancelBrowser()
 
 	fmt.Printf("Navigating to %s...\n", profileURL)
-	if err := chromedp.Run(browserCtx, chromedp.Navigate(profileURL)); err != nil {
+	if err := chromedp.Do(browserCtx, chromedp.Navigate(profileURL)); err != nil {
 		return fmt.Errorf("navigate: %w", err)
 	}
 
@@ -80,7 +81,7 @@ func run(apiKey string) error {
 	defer cancelWait()
 
 	fmt.Printf("Waiting for the extension to inject %q...\n", injectedSel)
-	if err := chromedp.Run(waitCtx, chromedp.WaitVisible(injectedSel, chromedp.ByQuery)); err != nil {
+	if err := chromedp.Do(waitCtx, chromedp.WaitVisible(chromedp.CSS(injectedSel))); err != nil {
 		fmt.Println("Extension UI did not appear. The extension may not have loaded.")
 		return nil
 	}

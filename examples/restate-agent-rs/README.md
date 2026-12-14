@@ -1,6 +1,6 @@
 # Restate durable browser agent (Rust)
 
-The Rust variant uses Restate's macro-based service definition. The `ResearchSession` trait declares an exclusive `answer` handler and a shared `history` handler, then `ResearchSessionImpl` supplies the agent loop. Values that cross Restate's journal use `Json<T>`, which keeps the typed structs local while letting the SDK serialize durable step results and object state.
+The Rust variant uses Restate's macro-based service definition. `#[restate_sdk::object]` sits on the `impl ResearchSession` block: `answer` takes an `ObjectContext` and runs exclusively per key, while `history` takes a `SharedObjectContext` and can read state concurrently. Values that cross Restate's journal use `Json<T>`, which keeps the typed structs local while letting the SDK serialize durable step results and object state.
 
 Steel does the page fetch. The agent stores a compact markdown observation for each scraped URL, so a repeated call with the same session key can reuse prior context.
 

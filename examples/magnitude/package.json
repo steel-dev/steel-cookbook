@@ -14,10 +14,10 @@
   "author": "Steel Dev",
   "license": "MIT",
   "dependencies": {
-    "dotenv": "^16.4.7",
+    "dotenv": "^18.0.10",
     "magnitude-core": "^0.3.1",
-    "playwright": "^1.50.0",
-    "steel-sdk": "^0.21.0"
+    "playwright": "^1.65.2",
+    "steel-sdk": "^0.24.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

@@ -173,7 +173,7 @@ class Agent {
 
   constructor() {
     this.steel = new Steel({ steelAPIKey: STEEL_API_KEY });
-    this.model = "gpt-5.5";
+    this.model = "gpt-6.2-sol";
     this.viewportWidth = 1440;
     this.viewportHeight = 900;
     this.systemPrompt = BROWSER_SYSTEM_PROMPT;
@@ -509,6 +509,7 @@ class Agent {
             output: {
               type: "computer_screenshot",
               image_url: `data:image/png;base64,${screenshotBase64}`,
+              detail: "original",
             },
           });
         }

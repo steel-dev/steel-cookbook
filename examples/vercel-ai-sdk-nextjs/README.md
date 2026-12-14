@@ -1,6 +1,6 @@
-# Vercel AI SDK v6 Starter (Next.js)
+# Vercel AI SDK v7 Starter (Next.js)
 
-A Next.js chat app where an AI SDK v6 agent drives a Steel cloud browser server-side and streams every tool call back into the UI. `useChat` on the client posts to `/api/chat`; that route calls `streamText` with four Steel-backed tools (`openSession`, `navigate`, `snapshot`, `extract`). Each tool call surfaces as a typed `tool-*` part on the message stream, and a Live View iframe on the right lights up the moment the agent opens a session.
+A Next.js chat app where an AI SDK v7 agent drives a Steel cloud browser server-side and streams every tool call back into the UI. `useChat` on the client posts to `/api/chat`; that route calls `streamText` with four Steel-backed tools (`openSession`, `navigate`, `snapshot`, `extract`). Each tool call surfaces as a typed `tool-*` part on the message stream, and a Live View iframe on the right lights up the moment the agent opens a session.
 
 ```
 app/
@@ -68,7 +68,7 @@ The `/api/chat` route already declares `maxDuration = 120` and `runtime = "nodej
 
 ## Make it yours
 
-- **Change the model.** Swap `anthropic("claude-haiku-4-5")` for any model in `@ai-sdk/*`. The Zod tool schemas stay the same.
+- **Change the model.** Swap `anthropic("claude-haiku-5-5")` for any model in `@ai-sdk/*`. The Zod tool schemas stay the same.
 - **Add a screenshot tool.** `await page.screenshot({ type: "png" })` returns a Buffer; return it base64-encoded and render it as an `<img>` in the tool-call panel.
 - **Stream a plan step.** Add a `plan` tool with no side effects and a string input. The model can narrate its intent before executing.
 - **Turn on stealth.** Pass `useProxy`, `solveCaptcha`, or `sessionTimeout` options to `steel.sessions.create()` inside `openSession`.

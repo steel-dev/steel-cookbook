@@ -2,7 +2,7 @@
 
 [Swiftide](https://swiftide.rs) is a Rust framework for LLM applications: indexing pipelines, query pipelines, and agents that loop over tool calls until they reach an answer. This recipe builds an agent whose only tool reads the web through Steel's `scrape` endpoint, so the model works from clean Markdown instead of raw HTML and never touches a browser library or CDP.
 
-The agent runs on Anthropic (`claude-sonnet-4-6`) and the tool is a `#[derive(Tool)]` struct that owns the Steel client:
+The agent runs on Anthropic (`claude-sonnet-5-5`) and the tool is a `#[derive(Tool)]` struct that owns the Steel client:
 
 ```rust
 #[derive(Clone, swiftide::Tool)]
@@ -31,7 +31,7 @@ The derive macro reads the struct's snake-case name (`ReadPage` -> `read_page`),
 Wiring the agent is four builder calls:
 
 ```rust
-let anthropic = Anthropic::builder().default_prompt_model("claude-sonnet-4-6").build()?;
+let anthropic = Anthropic::builder().default_prompt_model("claude-sonnet-5-5").build()?;
 
 let mut agent = Agent::builder()
     .llm(&anthropic)

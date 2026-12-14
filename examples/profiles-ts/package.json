@@ -18,15 +18,14 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "dotenv": "^16.4.5",
-    "inquirer": "^12.9.6",
-    "playwright": "^1.56.0",
-    "steel-sdk": "^0.21.0",
-    "typescript": "^5.6.3"
+    "dotenv": "^18.0.10",
+    "inquirer": "^15.0.0",
+    "playwright": "^1.65.2",
+    "steel-sdk": "^0.24.0",
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
-    "@types/inquirer": "^9.0.0",
-    "@types/node": "^22.9.0",
+    "@types/node": "^26.6.11",
     "ts-node": "^10.9.2"
   }
 }

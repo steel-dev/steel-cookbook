@@ -4,8 +4,8 @@ go 1.25.0
 
 require (
 	github.com/joho/godotenv v1.5.1
-	github.com/steel-dev/sdk/go v0.21.0
-	google.golang.org/genai v1.61.0
+	github.com/steel-dev/sdk/go v0.24.0
+	google.golang.org/genai v1.81.0
 )
 
 require (

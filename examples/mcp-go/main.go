@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/steel-dev/sdk/go"
@@ -83,14 +84,13 @@ func (s *server) createSession(ctx context.Context, _ *mcp.CallToolRequest, _ cr
 		return nil, createOutput{}, err
 	}
 
-	// chromedp attaches to the exact websocket URL Steel returns. NoModifyURL stops
-	// chromedp rewriting it, which would drop the apiKey query param. The allocator
+	// chromedp attaches to the exact websocket URL Steel returns, apiKey included. The allocator
 	// uses context.Background(), not the request ctx: the request is cancelled when
 	// this tool call returns, but the session must outlive it for later calls.
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", steelSession.WebsocketURL, s.steelKey)
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(context.Background(), cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(context.Background(), cdpURL)
 	tab, cancelTab := chromedp.NewContext(allocCtx)
-	if err := chromedp.Run(tab); err != nil {
+	if err := chromedp.Do(tab); err != nil {
 		cancelTab()
 		cancelAlloc()
 		_, _ = s.steel.Sessions.Release(context.Background(), steelSession.ID)
@@ -130,12 +130,15 @@ func (s *server) navigate(_ context.Context, _ *mcp.CallToolRequest, in navigate
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
 
-	var title, url string
-	if err := chromedp.Run(sess.tab,
-		chromedp.Navigate(in.URL),
-		chromedp.Title(&title),
-		chromedp.Location(&url),
-	); err != nil {
+	if err := chromedp.Do(sess.tab, chromedp.Navigate(in.URL)); err != nil {
+		return nil, navigateOutput{}, err
+	}
+	title, err := chromedp.Run(sess.tab, chromedp.Title())
+	if err != nil {
+		return nil, navigateOutput{}, err
+	}
+	url, err := chromedp.Run(sess.tab, chromedp.Location())
+	if err != nil {
 		return nil, navigateOutput{}, err
 	}
 	return nil, navigateOutput{Title: title, URL: url}, nil
@@ -174,8 +177,8 @@ func (s *server) extract(_ context.Context, _ *mcp.CallToolRequest, in extractIn
   return text.slice(0, %d);
 })()`, selector, maxChars)
 
-	var text string
-	if err := chromedp.Run(sess.tab, chromedp.Evaluate(js, &text)); err != nil {
+	text, err := chromedp.Run(sess.tab, chromedp.Evaluate[string](js))
+	if err != nil {
 		return nil, extractOutput{}, err
 	}
 	return nil, extractOutput{Text: text}, nil
@@ -197,8 +200,8 @@ func (s *server) screenshot(_ context.Context, _ *mcp.CallToolRequest, in screen
 	sess.mu.Lock()
 	defer sess.mu.Unlock()
 
-	var buf []byte
-	if err := chromedp.Run(sess.tab, chromedp.CaptureScreenshot(&buf)); err != nil {
+	buf, err := chromedp.Run(sess.tab, chromedp.CaptureScreenshot())
+	if err != nil {
 		return nil, screenshotOutput{}, err
 	}
 

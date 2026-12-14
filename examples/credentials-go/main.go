@@ -9,8 +9,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/security"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -36,30 +38,28 @@ func main() {
 
 // evalString runs a JS expression with a short timeout so a navigation that
 // destroys the execution context mid-eval bounces back instead of blocking.
-func evalString(ctx context.Context, expr string) string {
+func evalString(ctx context.Context, t *chromedp.Target, expr string) string {
 	ictx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	var out string
-	_ = chromedp.Evaluate(expr, &out).Do(ictx)
+	out, _ := chromedp.Evaluate[string](expr)(ictx, t)
 	return out
 }
 
 // waitForAutofill polls the login form until Steel injects the vaulted username,
 // before the credential's auto-submit navigates away.
-func waitForAutofill(out *string, selector string) chromedp.Action {
+func waitForAutofill(selector string) chromedp.Action[string] {
 	expr := fmt.Sprintf(`(document.querySelector(%q) ? document.querySelector(%q).value : "").trim()`, selector, selector)
-	return chromedp.ActionFunc(func(ctx context.Context) error {
+	return func(ctx context.Context, t *chromedp.Target) (string, error) {
 		for i := 0; i < 100; i++ {
-			if v := evalString(ctx, expr); v != "" {
-				*out = v
-				return nil
+			if v := evalString(ctx, t, expr); v != "" {
+				return v, nil
 			}
-			if err := chromedp.Sleep(200 * time.Millisecond).Do(ctx); err != nil {
-				return err
+			if _, err := chromedp.Sleep(200*time.Millisecond)(ctx, t); err != nil {
+				return "", err
 			}
 		}
-		return nil
-	})
+		return "", nil
+	}
 }
 
 func run(apiKey string) error {
@@ -103,7 +103,7 @@ func run(apiKey string) error {
 
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", sess.WebsocketURL, apiKey)
 
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
@@ -113,13 +113,20 @@ func run(apiKey string) error {
 	defer cancelRun()
 
 	fmt.Println("Opening the login page; Steel auto-fills it from the vault...")
-	var filledUser string
-	err = chromedp.Run(runCtx,
-		security.Enable(),
-		security.SetIgnoreCertificateErrors(true),
+	err = chromedp.Do(runCtx,
+		chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+			if _, err := cdp.Call(ctx, t, security.Enable, cdp.Empty{}); err != nil {
+				return err
+			}
+			_, err := cdp.Call(ctx, t, security.SetIgnoreCertificateErrors, security.SetIgnoreCertificateErrorsParams{Ignore: true})
+			return err
+		}),
 		chromedp.Navigate(origin+"/login.jsp"),
-		waitForAutofill(&filledUser, "#uid"),
 	)
+	if err != nil {
+		return fmt.Errorf("run tasks: %w", err)
+	}
+	filledUser, err := chromedp.Run(runCtx, waitForAutofill("#uid"))
 	if err != nil {
 		return fmt.Errorf("run tasks: %w", err)
 	}

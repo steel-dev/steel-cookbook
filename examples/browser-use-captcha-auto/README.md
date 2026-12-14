@@ -6,7 +6,7 @@ Steel can solve CAPTCHAs inside a session without the agent lifting a finger. Th
 session = client.sessions.create(solve_captcha=True)
 ```
 
-`solve_captcha=True` turns on Steel's solver in the session's browser. Steel detects reCAPTCHA, hCaptcha, and similar widgets as the page loads them, drives the challenge transparently, and exposes progress through a status endpoint. From Browser Use's side, nothing changes: it still connects via `BrowserSession(cdp_url=...)` and runs the same agent loop. The solver lives below the CDP layer, invisible to the framework.
+`solve_captcha=True` turns on Steel's solver in the session's browser. Steel detects reCAPTCHA, hCaptcha, and similar widgets as the page loads them, drives the challenge transparently, and exposes progress through a status endpoint. From Browser Use's side, nothing changes: it still connects via `Browser(cdp_url=...)` and runs the same agent loop. The solver lives below the CDP layer, invisible to the framework.
 
 The only hand-off the agent needs is a way to wait. That's a tool registered with Browser Use's `Tools` decorator:
 

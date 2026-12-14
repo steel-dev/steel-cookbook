@@ -16,7 +16,7 @@ import sys
 import asyncio
 from dotenv import load_dotenv
 from steel import Steel
-from browser_use import Agent, BrowserSession, Tools
+from browser_use import Agent, Browser, Tools
 from browser_use.llm import ChatOpenAI
 
 from typing import Any, Dict, List
@@ -186,7 +186,7 @@ async def main():
         agent = Agent(
             task=TASK,
             llm=model,
-            browser_session=BrowserSession(cdp_url=cdp_url),
+            browser=Browser(cdp_url=cdp_url),
             tools=tools,
         )
 
@@ -201,7 +201,7 @@ async def main():
             print("=" * 60)
             print(f"Task: {TASK}")
             if result:
-                print(f"Result:\n{result}")
+                print(f"Result:\n{result.final_result()}")
             print("=" * 60)
 
         except Exception as e:

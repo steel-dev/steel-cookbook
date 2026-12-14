@@ -1,0 +1,23 @@
+{
+  "name": "captcha-image-ts",
+  "version": "1.0.0",
+  "description": "Solve an image captcha by XPath on a Steel session with Playwright on Node.js and TypeScript",
+  "main": "index.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "ts-node index.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "playwright": "^1.65.2",
+    "steel-sdk": "^0.24.0",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "ts-node": "^10.9.2"
+  }
+}

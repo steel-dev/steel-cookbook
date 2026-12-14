@@ -29,9 +29,11 @@ navigate, _ := functiontool.New(functiontool.Config{
     Name:        "navigate",
     Description: "Open a URL in the live browser tab and wait for it to load.",
 }, func(tc agent.ToolContext, in navigateInput) (navigateOutput, error) {
-    var title, url string
-    err := chromedp.Run(b.tab,
-        chromedp.Navigate(in.URL), chromedp.Title(&title), chromedp.Location(&url))
+    if err := chromedp.Do(b.tab, chromedp.Navigate(in.URL)); err != nil {
+        return navigateOutput{}, err
+    }
+    title, _ := chromedp.Run(b.tab, chromedp.Title())
+    url, err := chromedp.Run(b.tab, chromedp.Location())
     return navigateOutput{Title: title, URL: url}, err
 })
 ```
@@ -97,7 +99,7 @@ ADK Go can pin an agent's reply to a `genai.Schema` through `OutputSchema` on th
 
 ## Make it yours
 
-- **Swap the model.** Change `modelName`. Any Gemini model your key can reach works without code changes, for example `gemini-2.5-pro`. `gemini.NewModel` takes the name and a `genai.ClientConfig`.
+- **Swap the model.** Change `modelName`. Any Gemini model your key can reach works without code changes. `gemini.NewModel` takes the name and a `genai.ClientConfig`.
 - **Swap the task.** Change the `task` content and the JSON shape named in the agent instruction. The tools stay the same; the agent re-plans against the new request.
 - **Add a tool.** Write a `func(agent.ToolContext, In) (Out, error)`, wrap it with `functiontool.New`, and add it to the agent's `Tools`. A useful fourth is `click(selector string)` that runs `chromedp.Click` and waits for navigation.
 - **Inspect the loop.** Range over more than text. Every event exposes `event.Content.Parts`, where `FunctionCall` and `FunctionResponse` parts let you log exactly which tool the agent reached for and what came back.

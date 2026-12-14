@@ -10,8 +10,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/dom"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/remote"
 	"github.com/joho/godotenv"
 	steel "github.com/steel-dev/sdk/go"
 	"github.com/steel-dev/sdk/go/option"
@@ -67,7 +69,7 @@ func run(apiKey string) error {
 
 	cdpURL := fmt.Sprintf("%s&apiKey=%s", sess.WebsocketURL, apiKey)
 
-	allocCtx, cancelAlloc := chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)
+	allocCtx, cancelAlloc := remote.NewAllocator(ctx, cdpURL)
 	defer cancelAlloc()
 
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
@@ -77,16 +79,18 @@ func run(apiKey string) error {
 	defer cancelRun()
 
 	fmt.Println("Loading csvplot.com and feeding it the uploaded file...")
-	var screenshot []byte
-	err = chromedp.Run(runCtx,
+	err = chromedp.Do(runCtx,
 		chromedp.Navigate("https://www.csvplot.com/"),
-		chromedp.WaitReady("#load-file", chromedp.ByQuery),
+		chromedp.WaitReady(chromedp.CSS("#load-file")),
 		setRemoteFileInput("#load-file", uploaded.Path),
 		waitForChart("svg.main-svg"),
-		chromedp.FullScreenshot(&screenshot, 90),
 	)
 	if err != nil {
 		return fmt.Errorf("run tasks: %w", err)
+	}
+	screenshot, err := chromedp.Run(runCtx, chromedp.FullScreenshot(90))
+	if err != nil {
+		return fmt.Errorf("screenshot: %w", err)
 	}
 
 	const shotPath = "stock.png"
@@ -98,15 +102,14 @@ func run(apiKey string) error {
 	return nil
 }
 
-func waitForChart(selector string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
+func waitForChart(selector string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
 		expr := fmt.Sprintf(`document.querySelectorAll(%q).length > 0`, selector)
 		for i := 0; i < 60; i++ {
-			var ready bool
-			if err := chromedp.Evaluate(expr, &ready).Do(ctx); err == nil && ready {
+			if ready, err := chromedp.Evaluate[bool](expr)(ctx, t); err == nil && ready {
 				return nil
 			}
-			if err := chromedp.Sleep(500 * time.Millisecond).Do(ctx); err != nil {
+			if _, err := chromedp.Sleep(500*time.Millisecond)(ctx, t); err != nil {
 				return err
 			}
 		}
@@ -114,16 +117,17 @@ func waitForChart(selector string) chromedp.Action {
 	})
 }
 
-func setRemoteFileInput(selector, remotePath string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		root, err := dom.GetDocument().Do(ctx)
+func setRemoteFileInput(selector, remotePath string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+		doc, err := cdp.Call(ctx, t, dom.GetDocument, dom.GetDocumentParams{})
 		if err != nil {
 			return fmt.Errorf("get document: %w", err)
 		}
-		nodeID, err := dom.QuerySelector(root.NodeID, selector).Do(ctx)
+		found, err := cdp.Call(ctx, t, dom.QuerySelector, dom.QuerySelectorParams{NodeID: doc.Root.NodeID, Selector: selector})
 		if err != nil {
 			return fmt.Errorf("query %q: %w", selector, err)
 		}
-		return dom.SetFileInputFiles([]string{remotePath}).WithNodeID(nodeID).Do(ctx)
+		_, err = cdp.Call(ctx, t, dom.SetFileInputFiles, dom.SetFileInputFilesParams{Files: []string{remotePath}, NodeID: found.NodeID})
+		return err
 	})
 }

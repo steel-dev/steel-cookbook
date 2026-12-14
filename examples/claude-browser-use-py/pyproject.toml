@@ -1,0 +1,12 @@
+[project]
+name = "claude-browser-use-py"
+version = "0.1.0"
+description = "Claude's browser toolset driving a Steel cloud browser through Playwright"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.18.0",
+    "playwright>=1.65.0",
+    "python-dotenv>=1.0.0",
+    "steel-sdk>=0.24.0",
+]

@@ -137,7 +137,7 @@ const hnNetwork = createNetwork({
   agents: [hnAgent],
   maxIter: 2,
   defaultModel: openai({
-    model: "gpt-5-nano",
+    model: "gpt-6-luna",
   }),
 });
 

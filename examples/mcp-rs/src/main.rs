@@ -9,7 +9,7 @@ use chromiumoxide::page::ScreenshotParams;
 use chromiumoxide::Browser;
 use futures::StreamExt;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerInfo};
+use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::transport::stdio;
 use rmcp::{
     schemars, tool, tool_handler, tool_router, ErrorData as McpError, ServerHandler, ServiceExt,
@@ -219,8 +219,8 @@ impl SteelMcp {
 
 #[tool_handler]
 impl ServerHandler for SteelMcp {
-    fn get_info(&self) -> ServerInfo {
-        let mut info = ServerInfo::default();
+    fn get_info(&self) -> ServerConfig {
+        let mut info = ServerConfig::default();
         let mut server_info = Implementation::default();
         server_info.name = "steel".to_string();
         server_info.version = "0.1.0".to_string();

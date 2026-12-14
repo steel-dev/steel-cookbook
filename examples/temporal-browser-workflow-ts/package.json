@@ -16,15 +16,15 @@
   "author": "Steel Dev",
   "license": "MIT",
   "dependencies": {
-    "@temporalio/client": "^1.18.1",
-    "@temporalio/worker": "^1.18.1",
-    "@temporalio/workflow": "^1.18.1",
-    "dotenv": "^16.4.7",
-    "steel-sdk": "^0.21.0"
+    "@temporalio/client": "^1.28.0",
+    "@temporalio/worker": "^1.28.0",
+    "@temporalio/workflow": "^1.28.0",
+    "dotenv": "^18.0.10",
+    "steel-sdk": "^0.24.0"
   },
   "devDependencies": {
-    "@types/node": "^22.9.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.6.3"
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
   }
 }

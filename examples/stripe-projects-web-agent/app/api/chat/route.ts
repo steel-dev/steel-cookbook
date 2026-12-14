@@ -24,7 +24,7 @@ const MAX_TASK_CHARS = 4_000;
 const MAX_REQUEST_BYTES = 256_000;
 const MAX_ACTIVE_RUNS_PER_INSTANCE = 2;
 const RUN_SLOT_TTL_MS = (maxDuration + 30) * 1_000;
-const OPENROUTER_MODEL = "openai/gpt-4.1-mini";
+const OPENROUTER_MODEL = "openai/gpt-6-luna";
 
 type RuntimeState = typeof globalThis & {
   __steelAgentActiveRuns?: Map<string, number>;

@@ -10,7 +10,7 @@ use swiftide::chat_completion::{errors::ToolError, ToolOutput};
 use swiftide::integrations::anthropic::Anthropic;
 use swiftide::traits::AgentContext;
 
-const MODEL: &str = "claude-sonnet-4-6";
+const MODEL: &str = "claude-sonnet-5-5";
 
 const SYSTEM_PROMPT: &str = "\
 You research the web using the `read_page` tool, which returns a page as clean Markdown \

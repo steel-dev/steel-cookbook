@@ -162,7 +162,7 @@ class FinalReport(BaseModel):
 
 
 tools = [open_session, navigate, snapshot, extract]
-model = ChatAnthropic(model="claude-haiku-4-5", api_key=ANTHROPIC_API_KEY)
+model = ChatAnthropic(model="claude-haiku-5-5", api_key=ANTHROPIC_API_KEY)
 agent_model = model.bind_tools(tools)
 formatter = model.with_structured_output(FinalReport)
 

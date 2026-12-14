@@ -12,7 +12,7 @@ second, _ := client.Sessions.New(ctx, steel.SessionNewParams{
 })
 ```
 
-`main.go` drives both browsers with [chromedp](https://github.com/chromedp/chromedp) over CDP. It connects with `chromedp.NewRemoteAllocator(ctx, cdpURL, chromedp.NoModifyURL)` so the websocket URL Steel returns is used verbatim, then runs the login form on [practice.expandtesting.com](https://practice.expandtesting.com/login) and reads the `#username` welcome text to confirm auth.
+`main.go` drives both browsers with [chromedp](https://github.com/chromedp/chromedp) over CDP. It connects with `remote.NewAllocator(ctx, cdpURL)` from the `chromedp/remote` package, which dials the websocket URL Steel returns verbatim, then runs the login form on [practice.expandtesting.com](https://practice.expandtesting.com/login) and reads the `#username` welcome text to confirm auth.
 
 ## The read type is not the write type
 

@@ -17,11 +17,11 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@browserbasehq/stagehand": "^3.2.1",
+    "@browserbasehq/stagehand": "^3.7.4",
     "dotenv": "^16.4.5",
-    "steel-sdk": "^0.21.0",
+    "steel-sdk": "^0.24.0",
     "typescript": "^5.6.3",
-    "zod": "^4.6.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",

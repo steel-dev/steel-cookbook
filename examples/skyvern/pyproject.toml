@@ -1,0 +1,11 @@
+[project]
+name = "skyvern-example"
+version = "0.1.0"
+description = "Run a Skyvern task inside a Steel cloud browser over CDP"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "python-dotenv>=1.0.0",
+    "skyvern[local]>=1.0.58",
+    "steel-sdk>=0.24.0",
+]

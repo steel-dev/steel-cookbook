@@ -17,8 +17,7 @@ use steel_rs::{
 
 const ANTHROPIC_URL: &str = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION: &str = "2023-06-01";
-const COMPUTER_USE_BETA: &str = "computer-use-2025-11-24";
-const MODEL: &str = "claude-opus-4-7";
+const MODEL: &str = "claude-opus-5-5";
 
 const VIEWPORT_WIDTH: i64 = 1280;
 const VIEWPORT_HEIGHT: i64 = 768;
@@ -27,7 +26,7 @@ const MAX_ITERATIONS: usize = 50;
 #[derive(Debug, Deserialize)]
 struct MessagesResponse {
     #[serde(default)]
-    content: Vec<ContentBlock>,
+    content: Vec<Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -40,6 +39,8 @@ enum ContentBlock {
         id: String,
         name: String,
         input: Value,
+        #[serde(default)]
+        toolset_name: Option<String>,
     },
     #[serde(other)]
     Other,
@@ -63,7 +64,7 @@ fn browser_system_prompt() -> String {
     format!(
         r#"<BROWSER_ENV>
   - You control a headful Chromium browser running in a VM with internet access.
-  - Chromium is already open; interact only through the "computer" tool (mouse, keyboard, scroll, screenshots).
+  - Chromium is already open; interact only through the computer tools (mouse, keyboard, scroll, screenshots).
   - Today's date is {today}.
   </BROWSER_ENV>
 
@@ -168,11 +169,8 @@ impl Agent {
 
     fn tools() -> Value {
         json!([{
-            "type": "computer_20251124",
-            "name": "computer",
-            "display_width_px": VIEWPORT_WIDTH,
-            "display_height_px": VIEWPORT_HEIGHT,
-            "display_number": 1,
+            "type": "computer_toolset_20260801",
+            "configs": { "zoom": { "enabled": false } },
         }])
     }
 
@@ -248,7 +246,11 @@ impl Agent {
         input: &Value,
     ) -> Result<String, Box<dyn Error>> {
         let text = input.get("text").and_then(|v| v.as_str());
-        let key = input.get("key").and_then(|v| v.as_str());
+        let key = if action.ends_with("_click") || action == "left_click_drag" {
+            text
+        } else {
+            None
+        };
         let coords = match input.get("coordinate").and_then(|v| v.as_array()) {
             Some(arr) if arr.len() == 2 => (
                 arr[0].as_f64().unwrap_or(0.0),
@@ -301,7 +303,13 @@ impl Agent {
             }
 
             "left_click_drag" => {
-                let (start_x, start_y) = Self::center();
+                let (start_x, start_y) = match input.get("start_coordinate").and_then(|v| v.as_array()) {
+                    Some(arr) if arr.len() == 2 => (
+                        arr[0].as_f64().unwrap_or(0.0),
+                        arr[1].as_f64().unwrap_or(0.0),
+                    ),
+                    _ => Self::center(),
+                };
                 SessionComputerParams::DragMouse(SessionComputerParamsDragMouse {
                     hold_keys: opt_keys(split_keys(key)),
                     path: vec![vec![start_x, start_y], vec![coords.0, coords.1]],
@@ -384,32 +392,27 @@ impl Agent {
     async fn process_response(&mut self, message: MessagesResponse) -> Result<(String, bool), Box<dyn Error>> {
         let mut response_text = String::new();
         let mut has_actions = false;
-        let mut assistant_content: Vec<Value> = Vec::new();
         let mut tool_results: Vec<Value> = Vec::new();
 
-        for block in &message.content {
-            match block {
+        for raw in &message.content {
+            let block: ContentBlock =
+                serde_json::from_value(raw.clone()).unwrap_or(ContentBlock::Other);
+            match &block {
                 ContentBlock::Text { text } => {
                     response_text.push_str(text);
                     println!("{}", text);
-                    assistant_content.push(json!({ "type": "text", "text": text }));
                 }
-                ContentBlock::ToolUse { id, name, input } => {
+                ContentBlock::ToolUse { id, name, input, toolset_name } => {
                     has_actions = true;
-                    assistant_content.push(json!({
-                        "type": "tool_use",
-                        "id": id,
-                        "name": name,
-                        "input": input,
-                    }));
                     println!("{}({})", name, input);
-                    if name == "computer" {
-                        let action = input.get("action").and_then(|v| v.as_str()).unwrap_or("");
+                    if toolset_name.as_deref() == Some("computer") {
+                        let action = name.as_str();
                         match self.execute_computer_action(action, input).await {
                             Ok(screenshot_base64) => {
                                 tool_results.push(json!({
                                     "type": "tool_result",
                                     "tool_use_id": id,
+                                    "toolset_name": "computer",
                                     "content": [{
                                         "type": "image",
                                         "source": {
@@ -425,6 +428,7 @@ impl Agent {
                                 tool_results.push(json!({
                                     "type": "tool_result",
                                     "tool_use_id": id,
+                                    "toolset_name": "computer",
                                     "content": format!("Error executing {}: {}", action, e),
                                     "is_error": true,
                                 }));
@@ -437,7 +441,7 @@ impl Agent {
         }
 
         self.messages
-            .push(json!({ "role": "assistant", "content": assistant_content }));
+            .push(json!({ "role": "assistant", "content": message.content }));
         if !tool_results.is_empty() {
             self.messages
                 .push(json!({ "role": "user", "content": tool_results }));
@@ -449,7 +453,7 @@ impl Agent {
     async fn call_anthropic(&self) -> Result<MessagesResponse, Box<dyn Error>> {
         let body = json!({
             "model": MODEL,
-            "max_tokens": 4096,
+            "max_tokens": 16000,
             "messages": self.messages,
             "tools": Self::tools(),
         });
@@ -459,7 +463,6 @@ impl Agent {
             .post(ANTHROPIC_URL)
             .header("x-api-key", &self.anthropic_key)
             .header("anthropic-version", ANTHROPIC_VERSION)
-            .header("anthropic-beta", COMPUTER_USE_BETA)
             .json(&body)
             .send()
             .await?;

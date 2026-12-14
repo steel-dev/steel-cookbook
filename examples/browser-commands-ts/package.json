@@ -1,0 +1,22 @@
+{
+  "name": "browser-commands-ts",
+  "version": "1.0.0",
+  "description": "Drive a Steel session with high-level browser commands on Node.js & TypeScript",
+  "main": "index.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "ts-node index.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "steel-sdk": "^0.24.0",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "ts-node": "^10.9.2"
+  }
+}

@@ -2,10 +2,11 @@ import * as dotenv from "dotenv";
 import { Steel } from "steel-sdk";
 import Anthropic from "@anthropic-ai/sdk";
 import type {
-  BetaMessageParam,
-  BetaToolResultBlockParam,
-  BetaMessage,
-} from "@anthropic-ai/sdk/resources/beta/messages/messages";
+  MessageParam,
+  ToolResultBlockParam,
+  Message,
+  ToolUnion,
+} from "@anthropic-ai/sdk/resources/messages/messages";
 
 dotenv.config();
 
@@ -25,7 +26,7 @@ function formatToday(): string {
 
 const BROWSER_SYSTEM_PROMPT = `<BROWSER_ENV>
   - You control a headful Chromium browser running in a VM with internet access.
-  - Chromium is already open; interact only through the "computer" tool (mouse, keyboard, scroll, screenshots).
+  - Chromium is already open; interact only through the computer tools (mouse, keyboard, scroll, screenshots).
   - Today's date is ${formatToday()}.
   </BROWSER_ENV>
   
@@ -106,8 +107,8 @@ class Agent {
   private client: Anthropic;
   private steel: Steel;
   private session: Steel.Session | null = null;
-  private messages: BetaMessageParam[];
-  private tools: any[];
+  private messages: MessageParam[];
+  private tools: ToolUnion[];
   private model: string;
   private systemPrompt: string;
   private viewportWidth: number;
@@ -116,7 +117,7 @@ class Agent {
   constructor() {
     this.client = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
     this.steel = new Steel({ steelAPIKey: STEEL_API_KEY });
-    this.model = "claude-opus-4-7";
+    this.model = "claude-opus-5-5";
     this.messages = [];
 
     this.viewportWidth = 1280;
@@ -126,11 +127,8 @@ class Agent {
 
     this.tools = [
       {
-        type: "computer_20251124",
-        name: "computer",
-        display_width_px: this.viewportWidth,
-        display_height_px: this.viewportHeight,
-        display_number: 1,
+        type: "computer_toolset_20260801",
+        configs: { zoom: { enabled: false } },
       },
     ];
   }
@@ -238,6 +236,7 @@ class Agent {
     scrollAmount?: number,
     duration?: number,
     key?: string,
+    startCoordinate?: [number, number] | number[],
   ): Promise<string> {
     const coords: Coordinates =
       coordinate && Array.isArray(coordinate) && coordinate.length === 2
@@ -304,7 +303,10 @@ class Agent {
       }
       case "left_click_drag": {
         const [endX, endY] = coords;
-        const [startX, startY] = this.center();
+        const [startX, startY] =
+          startCoordinate && startCoordinate.length === 2
+            ? [startCoordinate[0], startCoordinate[1]]
+            : this.center();
         const hk = this.splitKeys(key);
         body = {
           action: "drag_mouse",
@@ -401,15 +403,15 @@ class Agent {
   }
 
   private async processResponse(
-    message: BetaMessage,
+    message: Message,
   ): Promise<{ text: string; hasActions: boolean }> {
     let responseText = "";
     let hasActions = false;
-    const toolResults: BetaToolResultBlockParam[] = [];
+    const toolResults: ToolResultBlockParam[] = [];
 
     this.messages.push({
       role: "assistant",
-      content: message.content as any,
+      content: message.content,
     });
 
     for (const block of message.content) {
@@ -423,8 +425,10 @@ class Agent {
 
         console.log(`${toolName}(${JSON.stringify(toolInput)})`);
 
-        if (toolName === "computer") {
-          const action = toolInput.action;
+        if (block.toolset_name === "computer") {
+          const action = toolName;
+          const isClick =
+            action.endsWith("_click") || action === "left_click_drag";
           try {
             const screenshotBase64 = await this.executeComputerAction(
               action,
@@ -433,11 +437,13 @@ class Agent {
               toolInput.scroll_direction,
               toolInput.scroll_amount,
               toolInput.duration,
-              toolInput.key,
+              isClick ? toolInput.text : undefined,
+              toolInput.start_coordinate,
             );
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: [
                 {
                   type: "image",
@@ -454,6 +460,7 @@ class Agent {
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: `Error executing ${action}: ${String(error)}`,
               is_error: true,
             });
@@ -540,12 +547,11 @@ class Agent {
       }
 
       try {
-        const response = await this.client.beta.messages.create({
+        const response = await this.client.messages.create({
           model: this.model,
-          max_tokens: 4096,
+          max_tokens: 16000,
           messages: this.messages,
           tools: this.tools,
-          betas: ["computer-use-2025-11-24"],
         });
 
         const { text, hasActions } = await this.processResponse(response);

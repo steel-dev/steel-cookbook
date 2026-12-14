@@ -5,11 +5,11 @@ description = "Deep-research scenario: Claude Agent SDK orchestrator dispatches 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=0.50.0",
-    "beautifulsoup4>=4.12.0",
-    "claude-agent-sdk>=0.1.71",
-    "httpx>=0.27.0",
-    "playwright>=1.48.0",
-    "python-dotenv>=1.0.0",
-    "steel-sdk>=0.17.0",
+    "anthropic>=2.18.0",
+    "beautifulsoup4>=4.15.0",
+    "claude-agent-sdk>=0.2.190",
+    "httpx>=0.29.0",
+    "playwright>=1.65.0",
+    "python-dotenv>=1.2.0",
+    "steel-sdk>=0.24.0",
 ]
