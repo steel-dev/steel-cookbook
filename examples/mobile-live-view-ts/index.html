@@ -1,0 +1,188 @@
+<!-- https://github.com/steel-dev/steel-cookbook/tree/main/examples/mobile-live-view-ts -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Steel mobile takeover</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: #101113; color: #f3f4f6; font: 16px system-ui, sans-serif; }
+    main { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+    #surface { position: relative; min-height: 0; background: #000; touch-action: none; }
+    video { width: 100%; height: 100%; display: block; object-fit: contain; touch-action: none; }
+    #play { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; padding: .75rem 1rem; }
+    #controls { padding: .6rem max(.75rem, env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); display: grid; gap: .5rem; background: #1d2025; }
+    #status { color: #b8c1cc; font-size: .8rem; min-height: 1em; }
+    .row { display: flex; gap: .5rem; }
+    input { flex: 1; min-width: 0; border: 1px solid #56606c; border-radius: .4rem; padding: .65rem; color: inherit; background: #111318; font: inherit; }
+    button { border: 0; border-radius: .4rem; padding: .65rem .8rem; background: #dce6f2; color: #18212c; font: inherit; font-weight: 600; }
+    button:active { background: #aebed1; }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="surface" aria-label="Remote Steel browser">
+      <video id="video" autoplay muted playsinline></video>
+      <button id="play" hidden>Tap to play video</button>
+    </section>
+    <section id="controls">
+      <div id="status" role="status">Connecting video…</div>
+      <div class="row">
+        <input id="text" aria-label="Text to send to remote browser" placeholder="Type, then send" autocomplete="off">
+        <button id="keyboard" type="button">Keyboard</button>
+      </div>
+      <div class="row">
+        <button id="paste" type="button">Paste</button>
+        <button id="backspace" type="button">Backspace</button>
+        <button id="enter" type="button">Enter</button>
+        <button id="send" type="button">Send</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    const video = document.querySelector("#video");
+    const surface = document.querySelector("#surface");
+    const status = document.querySelector("#status");
+    const play = document.querySelector("#play");
+    const text = document.querySelector("#text");
+    const inputUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/input`;
+    const input = new WebSocket(inputUrl);
+    let peer, resourceUrl, token, reconnectTimer, lastFrameAt = Date.now(), reconnects = 0;
+    const retryDelays = [100, 200, 300, 500, 1000, 2500, 2500, 2500, 2500, 2500];
+
+    const send = (message) => { if (input.readyState === WebSocket.OPEN) input.send(JSON.stringify(message)); };
+    const setStatus = (message) => status.textContent = message;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function normalizedTouches(touches) {
+      const box = video.getBoundingClientRect();
+      const aspect = video.videoWidth / video.videoHeight;
+      if (!aspect || !box.width || !box.height) return [];
+      const drawnWidth = Math.min(box.width, box.height * aspect);
+      const drawnHeight = drawnWidth / aspect;
+      const left = box.left + (box.width - drawnWidth) / 2;
+      const top = box.top + (box.height - drawnHeight) / 2;
+      return [...touches].map((touch) => ({
+        id: touch.identifier,
+        x: Math.max(0, Math.min(1, (touch.clientX - left) / drawnWidth)),
+        y: Math.max(0, Math.min(1, (touch.clientY - top) / drawnHeight)),
+      }));
+    }
+
+    for (const [eventName, phase] of [["touchstart", "start"], ["touchmove", "move"], ["touchend", "end"], ["touchcancel", "cancel"]]) {
+      surface.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        send({ type: "touch", phase, points: normalizedTouches(event.touches) });
+      }, { passive: false });
+    }
+
+    async function fetchStream() {
+      const response = await fetch("/stream", { cache: "no-store" });
+      if (!response.ok) throw new Error(await response.text());
+      return response.json();
+    }
+
+    async function waitForIce(pc) {
+      if (pc.iceGatheringState === "complete") return;
+      await Promise.race([
+        new Promise((resolve) => pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && resolve(), { once: true })),
+        sleep(5000),
+      ]);
+    }
+
+    async function connect() {
+      clearTimeout(reconnectTimer);
+      // Each attempt owns its peer; a reconnect replaces `peer`, which ends the older attempt.
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      peer = pc;
+      const stale = () => peer !== pc;
+      try {
+        setStatus("Connecting video…");
+        const stream = await fetchStream();
+        if (stale()) return pc.close();
+        pc.addTransceiver("video", { direction: "recvonly" });
+        pc.ontrack = async (event) => {
+          if (stale()) return;
+          video.srcObject = event.streams[0];
+          try { await video.play(); play.hidden = true; } catch { play.hidden = false; setStatus("Tap to start video"); }
+        };
+        pc.onconnectionstatechange = () => {
+          if (stale()) return;
+          if (["failed", "closed"].includes(pc.connectionState)) scheduleReconnect("connection lost");
+          if (pc.connectionState === "disconnected") setTimeout(() => !stale() && pc.connectionState === "disconnected" && scheduleReconnect("connection lost"), 2000);
+        };
+        await pc.setLocalDescription(await pc.createOffer());
+        await waitForIce(pc);
+        let response;
+        // The stream can take a few seconds to start, so WHEP returns 404 until then.
+        for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+          if (stale()) return pc.close();
+          response = await fetch(stream.whepUrl, { method: "POST", headers: { Authorization: `Bearer ${stream.token}`, "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
+          if (response.ok) break;
+          if (![404, 429].includes(response.status) && response.status < 500) throw new Error(`WHEP returned ${response.status}`);
+          if (attempt === retryDelays.length) throw new Error(`WHEP returned ${response.status}`);
+          await sleep(retryDelays[attempt]);
+        }
+        const location = new URL(response.headers.get("Location"), stream.whepUrl).href;
+        if (stale()) {
+          fetch(location, { method: "DELETE", headers: { Authorization: `Bearer ${stream.token}` } }).catch(() => undefined);
+          return pc.close();
+        }
+        resourceUrl = location;
+        token = stream.token;
+        await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
+        lastFrameAt = Date.now();
+        reconnects = 0;
+        setStatus("Live. Touch the video to control it.");
+        watchFrames();
+      } catch (error) {
+        if (stale()) return pc.close();
+        console.error(error);
+        scheduleReconnect("video unavailable");
+      }
+    }
+
+    function watchFrames() {
+      if (video.requestVideoFrameCallback) {
+        video.requestVideoFrameCallback(function frame() { lastFrameAt = Date.now(); video.requestVideoFrameCallback(frame); });
+      }
+    }
+
+    function scheduleReconnect(reason) {
+      if (reconnectTimer) return;
+      setStatus(`${reason}. Reconnecting…`);
+      closePeer();
+      const delay = [500, 1500, 3000][Math.min(reconnects++, 2)];
+      reconnectTimer = setTimeout(() => { reconnectTimer = undefined; connect(); }, delay);
+    }
+
+    function closePeer() {
+      const oldPeer = peer, oldResource = resourceUrl, oldToken = token;
+      peer = resourceUrl = token = undefined;
+      oldPeer?.close();
+      if (oldResource && oldToken) fetch(oldResource, { method: "DELETE", headers: { Authorization: `Bearer ${oldToken}` }, keepalive: true }).catch(() => undefined);
+    }
+
+    // Only a connected stream can stall; connecting has its own retries.
+    setInterval(() => { if (resourceUrl && Date.now() - lastFrameAt > 8000) scheduleReconnect("Video stalled"); }, 1000);
+    addEventListener("pagehide", closePeer);
+    play.addEventListener("click", async () => { await video.play(); play.hidden = true; });
+    document.querySelector("#keyboard").addEventListener("click", () => text.focus());
+    document.querySelector("#send").addEventListener("click", () => { if (text.value) send({ type: "text", text: text.value }); text.value = ""; });
+    document.querySelector("#enter").addEventListener("click", () => send({ type: "key", key: "Enter" }));
+    document.querySelector("#backspace").addEventListener("click", () => send({ type: "key", key: "Backspace" }));
+    document.querySelector("#paste").addEventListener("click", async () => {
+      try { const value = await navigator.clipboard.readText(); if (value) send({ type: "text", text: value }); }
+      catch { setStatus("Paste permission was not available. Paste into the text box, then Send."); }
+    });
+    text.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); document.querySelector("#send").click(); } });
+    function fitVisualViewport() {
+      if (visualViewport) document.querySelector("main").style.height = `${visualViewport.height}px`;
+    }
+    visualViewport?.addEventListener("resize", fitVisualViewport);
+    fitVisualViewport();
+    connect();
+  </script>
+</body>
+</html>
